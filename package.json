@@ -1,0 +1,10 @@
+{
+  "name": "a-agencia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A agência, o jogo da rede social do graao",
+  "scripts": {
+    "start": "node servidor.mjs",
+    "test": "node --test testes/*.test.mjs"
+  }
+}
