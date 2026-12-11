@@ -193,6 +193,23 @@ export function criarServidorHttp({
     if (caminho === '/api/v1/game/agency/leave') return { cmd: 'sairDaAgencia', map: () => ({}) };
     if (caminho === '/api/v1/game/agency/close') return { cmd: 'fecharAgencia', map: () => ({}) };
 
+    // Contratos coletivos (Fase 4).
+    const mAceite = caminho.match(/^\/api\/v1\/game\/agency\/contracts\/([^/]+)\/accept$/);
+    if (mAceite) { const oferta = mAceite[1]; return { cmd: 'aceitarContrato', map: () => ({ oferta }) }; }
+    const mContrato = caminho.match(/^\/api\/v1\/game\/contracts\/([^/]+)\/(assignments|outsource|deliver|abandon)$/);
+    if (mContrato) {
+      const [, contrato, acao] = mContrato;
+      if (acao === 'deliver') return { cmd: 'entregarContrato', map: () => ({ contrato }) };
+      if (acao === 'abandon') return { cmd: 'desistirContrato', map: () => ({ contrato }) };
+      if (acao === 'outsource') return { cmd: 'terceirizarEtapa', map: b => ({ contrato, etapa: b.etapa, jogador: b.jogador, valor: b.valor }) };
+      return { cmd: 'atribuirEtapa', map: b => ({ contrato, etapa: b.etapa, jogador: b.jogador }) };
+    }
+    const mEtapa = caminho.match(/^\/api\/v1\/game\/contracts\/([^/]+)\/stages\/([^/]+)\/(start|complete|release|respond)$/);
+    if (mEtapa) {
+      const [, contrato, etapa, acao] = mEtapa, cmd = { start: 'iniciarEtapa', complete: 'concluirEtapa', release: 'liberarEtapa', respond: 'responderEtapa' }[acao];
+      return { cmd, map: b => (acao === 'respond' ? { contrato, etapa, aceitar: b.aceitar } : { contrato, etapa }) };
+    }
+
     // /agency/<coisa>/<id>/<ação>
     const mAgencia = caminho.match(/^\/api\/v1\/game\/agency\/(jobs|applications|offers|members)\/([^/]+)\/(close|apply|reject|cancel|respond|update|remove)$/);
     if (mAgencia) {
@@ -331,6 +348,10 @@ export function criarServidorHttp({
         if (metodo === 'GET' && caminho === '/api/v1/game/jobs') {
           finalizar(200);
           return enviarJson(res, 200, jogo.estado(sessao.playerId).trabalho, requestId);
+        }
+        if (metodo === 'GET' && caminho === '/api/v1/game/market/contracts') {
+          finalizar(200);
+          return enviarJson(res, 200, jogo.mercado(sessao.playerId), requestId);
         }
         if (metodo === 'GET' && caminho === '/api/v1/game/agency/talents') {
           const q = new URL(req.url, 'http://local').searchParams;

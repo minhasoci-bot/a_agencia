@@ -155,9 +155,39 @@ Em outra página qualquer, use `js/incorporar.js`, como em `exemplo-iframe.html`
   `agency/deposit`, `agency/departments`, `agency/jobs`, `agency/jobs/:id/close`, `agency/jobs/:id/apply`,
   `agency/applications/:id/reject`, `agency/offers`, `agency/offers/:id/cancel`, `agency/offers/:id/respond`,
   `agency/members/:id/update`, `agency/members/:id/remove`, `agency/leave`, `agency/close`, `profile/recruitment`.
-- **Fica para depois:** nível e reputação da agência sobem com os contratos coletivos (Fase 4); transferir a agência para
-  outra pessoa; o escritório da agência no mapa.
+- **Fica para depois:** transferir a agência para outra pessoa; o escritório da agência no mapa.
+
+### Fase 4 — Contratos coletivos
+
+Uma agência aceita, divide, executa, entrega e recebe por um contrato coletivo (aba **Contratos** da janela Agência).
+
+- **Catálogo** em `config.contratos.catalogo`: título, clientes fictícios, valor, prazo, nível da agência, equipe mínima,
+  reputação e as etapas, cada uma com profissão, minutos e XP. Os sete contratos seguem a tabela 11.2 do Documento Mestre
+  (do Kit de redes sociais ao Projeto digital completo).
+- **Mercado:** `config.contratos.mercado` ofertas por dia para cada agência, iguais o dia todo, só do nível dela e com
+  mais chance para as que combinam com o tipo. O valor varia um pouco. Cada oferta mostra que profissões faltam na equipe.
+- **Aceitar:** só quem tem `contratos.gerir` (CEO, Diretor e Coordenador). Pede a equipe mínima e respeita o limite de
+  contratos abertos do nível (`config.contratos.ativos`). A equipe inteira é avisada.
+- **Capacidade:** cada etapa vai para quem tem a profissão certa. Uma pessoa cuida de `porPessoa` etapa por vez, somando
+  todos os contratos. Quem tem a profissão pode pegar uma etapa livre para si; quem cuida dos contratos dá e troca.
+- **Execução:** começar gasta energia como uma tarefa do mesmo tamanho; o tempo corre no servidor, também com o jogo
+  fechado; concluir dá XP e reputação na trilha da profissão. Quem sai da agência larga as etapas.
+- **Terceirização:** quem cuida chama alguém de fora com a profissão certa (que aceita propostas) por um valor de
+  `terceirizar.minimo` até `terceirizar.maximo` do contrato. O valor sai do caixa e fica reservado na carteira
+  `sistema-reserva`; volta se a pessoa recusar ou for tirada, e é pago a ela quando a etapa fica pronta.
+- **Entrega e pagamento:** com todas as etapas prontas, o pagamento entra no caixa da agência pelo livro-razão. Atraso
+  tira `atraso.porDia` do valor por dia, até `atraso.maximo`, e baixa a nota do cliente (5 no prazo, mínimo 2).
+- **Reputação e nível:** a nota vira reputação da agência; a reputação sobe o nível (`config.contratos.niveis`), que
+  abre contratos maiores e mais contratos ao mesmo tempo. Desistir custa reputação, nunca créditos, e não baixa o nível.
+- **Migração `005-contratos.sql`:** `game_contract_instances`, `game_project_assignments`, `game_contract_reviews` e a
+  carteira `sistema-reserva`. Uma agência com contrato aberto não fecha.
+- **API nova:** `GET market/contracts`; `POST agency/contracts/:oferta/accept`, `contracts/:id/assignments`,
+  `contracts/:id/outsource`, `contracts/:id/stages/:etapa/start`, `.../complete`, `.../release`, `.../respond`,
+  `contracts/:id/deliver`, `contracts/:id/abandon`. O estado traz `agencia.contratos`, `agencia.mercado` (para quem
+  cuida) e `etapas` (as etapas de quem joga, inclusive convites de terceirização).
+- **Fica para depois:** a aprovação do contratante antes de pagar quem é de fora (hoje paga ao concluir); disputa e
+  revisão; a qualidade de cada etapa pesando na nota; contratos criados por jogadores.
 
 ### Próximas fases (Documento Mestre)
 
-Contratos coletivos (Fase 4) e eventos e temporadas (Fase 5).
+Eventos e temporadas (Fase 5).

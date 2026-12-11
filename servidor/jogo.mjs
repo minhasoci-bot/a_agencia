@@ -10,8 +10,9 @@ import * as conquistas from './dominio/conquistas.mjs';
 import * as ranking from './dominio/ranking.mjs';
 import * as agencias from './dominio/agencias.mjs';
 import * as visual from './dominio/visual.mjs';
+import * as contratos from './dominio/contratos.mjs';
 
-const COMANDOS = { ...carreira.comandos, ...tarefas.comandos, ...escritorio.comandos, ...social.comandos, ...agencias.comandos, ...visual.comandos };
+const COMANDOS = { ...carreira.comandos, ...tarefas.comandos, ...escritorio.comandos, ...social.comandos, ...agencias.comandos, ...visual.comandos, ...contratos.comandos };
 const SO_LOCAL = ['avancar'];
 
 // relogio() dá a hora em ms; sorteio(), um número de 0 a 1. local: o jogo no seu computador, sem o graao.
@@ -33,7 +34,7 @@ export function criar({ banco, cfg, relogio = Date.now, sorteio = Math.random, l
       },
       mesas: tarefas.mesas(c), itens: escritorio.itens(c), vizinhos: social.vizinhos(c), extrato: carteira.extrato(c),
       avisos: social.avisos(c), recados: social.recadosDe(c, c.id), conquistas: conquistas.minhas(c), bloqueados: social.bloqueados(c),
-      agencia: agencias.painel(c), trabalho: agencias.carreira(c),
+      agencia: contratos.comPainel(c, agencias.painel(c)), trabalho: agencias.carreira(c), etapas: contratos.minhasEtapas(c),
       diario: banco.prepare('select text texto, created_at em from game_audit_logs where player_id = ? and text is not null order by id desc limit 12').all(c.id).map(x => ({ ...x }))
     };
   }
@@ -60,6 +61,7 @@ export function criar({ banco, cfg, relogio = Date.now, sorteio = Math.random, l
     },
     estado: id => transacao(banco, () => { const c = contexto(id); agencias.acertar(c); return retrato(c); }),
     talentos: (id, opcoes) => agencias.talentos(contexto(id), opcoes),
+    mercado: id => transacao(banco, () => contratos.mercado(contexto(id))),
     placar: (id, opcoes) => ranking.placar(contexto(id), opcoes),
     recados: (id, dono) => social.recadosAbertos(contexto(id), dono),
     // chave: um código que a página inventa para cada jogada. A mesma chave de novo devolve a resposta que já saiu.

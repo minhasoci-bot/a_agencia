@@ -212,7 +212,8 @@
           "vagas.gerir",
           "ofertas.enviar",
           "membros.cargo",
-          "membros.desligar"
+          "membros.desligar",
+          "contratos.gerir"
         ]
       },
       {
@@ -225,7 +226,8 @@
           "vagas.gerir",
           "ofertas.enviar",
           "membros.cargo",
-          "membros.desligar"
+          "membros.desligar",
+          "contratos.gerir"
         ]
       },
       {
@@ -234,7 +236,8 @@
         "grau": 5,
         "permissoes": [
           "vagas.gerir",
-          "ofertas.enviar"
+          "ofertas.enviar",
+          "contratos.gerir"
         ]
       },
       {
@@ -283,6 +286,311 @@
       "maximo": 40
     },
     "talentos": 30
+  },
+  "contratos": {
+    "mercado": 4,
+    "ativos": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "porPessoa": 1,
+    "variacao": 0.1,
+    "niveis": [
+      0,
+      150,
+      400,
+      900,
+      2000
+    ],
+    "atraso": {
+      "porDia": 0.1,
+      "maximo": 0.3
+    },
+    "desistir": {
+      "reputacao": 0.5
+    },
+    "terceirizar": {
+      "minimo": 10,
+      "maximo": 0.5
+    },
+    "catalogo": [
+      {
+        "id": "kit-redes",
+        "titulo": "Kit de redes sociais",
+        "descricao": "Peças para o perfil de um negócio do bairro.",
+        "clientes": [
+          "Padaria Pão Quente",
+          "Ateliê Linha Fina",
+          "Pet Shop Patinhas"
+        ],
+        "valor": 1000,
+        "prazoHoras": 24,
+        "nivel": 1,
+        "equipeMinima": 1,
+        "reputacao": 20,
+        "etapas": [
+          {
+            "codigo": "pecas",
+            "nome": "Criar as peças",
+            "profissao": "designer",
+            "minutos": 60,
+            "xp": 15
+          },
+          {
+            "codigo": "formatos",
+            "nome": "Adaptar os formatos",
+            "profissao": "designer",
+            "minutos": 30,
+            "xp": 8
+          }
+        ]
+      },
+      {
+        "id": "gestao-mensal",
+        "titulo": "Gestão mensal",
+        "descricao": "Um mês de conteúdo nas redes do cliente.",
+        "clientes": [
+          "Café da Esquina",
+          "Studio Fit",
+          "Livraria Página Dois"
+        ],
+        "valor": 2500,
+        "prazoHoras": 48,
+        "nivel": 1,
+        "equipeMinima": 2,
+        "reputacao": 40,
+        "etapas": [
+          {
+            "codigo": "calendario",
+            "nome": "Montar o calendário",
+            "profissao": "social",
+            "minutos": 60,
+            "xp": 15
+          },
+          {
+            "codigo": "artes",
+            "nome": "Criar as artes do mês",
+            "profissao": "designer",
+            "minutos": 90,
+            "xp": 20
+          },
+          {
+            "codigo": "agenda",
+            "nome": "Agendar as publicações",
+            "profissao": "social",
+            "minutos": 45,
+            "xp": 10
+          }
+        ]
+      },
+      {
+        "id": "video-institucional",
+        "titulo": "Vídeo institucional",
+        "descricao": "Um vídeo curto contando a história da empresa.",
+        "clientes": [
+          "Construtora Alicerce",
+          "Clínica Sorriso",
+          "Escola Aprender"
+        ],
+        "valor": 3000,
+        "prazoHoras": 48,
+        "nivel": 2,
+        "equipeMinima": 2,
+        "reputacao": 50,
+        "etapas": [
+          {
+            "codigo": "roteiro",
+            "nome": "Escrever o roteiro",
+            "profissao": "copy",
+            "minutos": 45,
+            "xp": 12
+          },
+          {
+            "codigo": "edicao",
+            "nome": "Editar o vídeo",
+            "profissao": "video",
+            "minutos": 120,
+            "xp": 30
+          },
+          {
+            "codigo": "vinhetas",
+            "nome": "Criar as vinhetas",
+            "profissao": "designer",
+            "minutos": 60,
+            "xp": 15
+          }
+        ]
+      },
+      {
+        "id": "campanha-lancamento",
+        "titulo": "Campanha de lançamento",
+        "descricao": "O lançamento de um produto novo, do plano às peças.",
+        "clientes": [
+          "Cervejaria Ponte Velha",
+          "Cosméticos Flor de Sal",
+          "App Rota Certa"
+        ],
+        "valor": 6000,
+        "prazoHoras": 72,
+        "nivel": 2,
+        "equipeMinima": 3,
+        "reputacao": 80,
+        "etapas": [
+          {
+            "codigo": "plano",
+            "nome": "Planejar a campanha",
+            "profissao": "estrategia",
+            "minutos": 90,
+            "xp": 25
+          },
+          {
+            "codigo": "textos",
+            "nome": "Escrever os textos",
+            "profissao": "copy",
+            "minutos": 60,
+            "xp": 15
+          },
+          {
+            "codigo": "pecas",
+            "nome": "Criar as peças",
+            "profissao": "designer",
+            "minutos": 120,
+            "xp": 30
+          }
+        ]
+      },
+      {
+        "id": "site-institucional",
+        "titulo": "Site institucional",
+        "descricao": "O site da empresa, do layout ao ar.",
+        "clientes": [
+          "Advocacia Reis",
+          "Imobiliária Lar",
+          "Oficina Torque"
+        ],
+        "valor": 7000,
+        "prazoHoras": 72,
+        "nivel": 3,
+        "equipeMinima": 2,
+        "reputacao": 90,
+        "etapas": [
+          {
+            "codigo": "layout",
+            "nome": "Desenhar o layout",
+            "profissao": "designer",
+            "minutos": 120,
+            "xp": 30
+          },
+          {
+            "codigo": "textos",
+            "nome": "Escrever as páginas",
+            "profissao": "copy",
+            "minutos": 60,
+            "xp": 15
+          },
+          {
+            "codigo": "codigo",
+            "nome": "Programar o site",
+            "profissao": "dev",
+            "minutos": 180,
+            "xp": 45
+          }
+        ]
+      },
+      {
+        "id": "performance-mensal",
+        "titulo": "Performance mensal",
+        "descricao": "Um mês de anúncios pagos, com criativos e otimização.",
+        "clientes": [
+          "Loja Tênis Já",
+          "Curso Passo Certo",
+          "Delivery Sabor"
+        ],
+        "valor": 8000,
+        "prazoHoras": 72,
+        "nivel": 3,
+        "equipeMinima": 3,
+        "reputacao": 100,
+        "etapas": [
+          {
+            "codigo": "campanhas",
+            "nome": "Montar as campanhas",
+            "profissao": "trafego",
+            "minutos": 120,
+            "xp": 30
+          },
+          {
+            "codigo": "anuncios",
+            "nome": "Escrever os anúncios",
+            "profissao": "copy",
+            "minutos": 60,
+            "xp": 15
+          },
+          {
+            "codigo": "criativos",
+            "nome": "Criar os criativos",
+            "profissao": "designer",
+            "minutos": 90,
+            "xp": 20
+          },
+          {
+            "codigo": "otimizar",
+            "nome": "Otimizar os resultados",
+            "profissao": "trafego",
+            "minutos": 60,
+            "xp": 15
+          }
+        ]
+      },
+      {
+        "id": "projeto-digital",
+        "titulo": "Projeto digital completo",
+        "descricao": "Estratégia, marca, plataforma e acompanhamento do cliente.",
+        "clientes": [
+          "Rede Mercado Bom",
+          "Banco Comunitário Vila",
+          "Grupo Hotel Mar"
+        ],
+        "valor": 15000,
+        "prazoHoras": 120,
+        "nivel": 4,
+        "equipeMinima": 4,
+        "reputacao": 160,
+        "etapas": [
+          {
+            "codigo": "estrategia",
+            "nome": "Definir a estratégia",
+            "profissao": "estrategia",
+            "minutos": 120,
+            "xp": 30
+          },
+          {
+            "codigo": "marca",
+            "nome": "Criar a identidade",
+            "profissao": "designer",
+            "minutos": 180,
+            "xp": 45
+          },
+          {
+            "codigo": "plataforma",
+            "nome": "Desenvolver a plataforma",
+            "profissao": "dev",
+            "minutos": 240,
+            "xp": 60
+          },
+          {
+            "codigo": "aprovacao",
+            "nome": "Aprovar com o cliente",
+            "profissao": "atendimento",
+            "minutos": 60,
+            "xp": 15
+          }
+        ]
+      }
+    ]
   },
   "visual": {
     "peles": [

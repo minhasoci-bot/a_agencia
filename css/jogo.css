@@ -175,6 +175,8 @@ select.campo{appearance:auto}
 .equipe .membro>span:first-child{overflow-wrap:anywhere;flex:1 1 180px}
 .equipe .acoes{display:flex;gap:10px;flex:none;font-size:13px}
 .equipe .editor{flex:1 1 100%;padding:8px 0 2px}
+.equipe .etapa-acoes{flex:1 1 100%;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.etapa-acoes .dar{flex:0 1 220px;gap:6px}.etapa-acoes .dar .campo{margin:0;padding:4px 6px}
 .tag.alerta{background:#C62F2F;color:#fff;box-shadow:0 0 0 1px #7A1414}
 details.card summary{cursor:pointer;list-style:none}
 details.card summary::before{content:"+ ";font-weight:700}
