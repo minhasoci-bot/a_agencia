@@ -38,6 +38,17 @@
   const quantas = () => (E.visita ? casa()?.mesas.length || 0 : S.estado?.mesas.length || 0);
   const energiaAtual = () => (eu() && cfg() ? G.energia(cfg(), eu().energia, agora()) : { valor: 0, em: 0 });
   const visitado = () => (E.visita ? casa() : null);
+
+  /* ---------- visual e provador ---------- */
+  // Quem ainda não montou o visual aparece com um sorteado a partir do identificador: o mesmo para todo mundo.
+  const visualDe = p => p?.visual ?? root.Visual.sorteado(cfg().visual, p?.id ?? 'eu');
+  const retratoDe = (p, tam = 54) => `<span class="rosto"><img src="${root.Provador.imagem(root.Visual.retrato(visualDe(p), cfg().visual))}" width="${tam}" height="${tam}" alt=""></span>`;
+  function abrirProvador(boasVindas = false) {
+    root.Provador.abrir({
+      cfg: cfg().visual, visual: visualDe(eu()), boasVindas, jaSalvo: !!eu()?.visual,
+      aoSalvar: async v => !!(await enviar('/api/v1/game/profile/look', { visual: v }, { manterJanela: true, aoSucesso: 'Visual salvo!' }))
+    });
+  }
   const estagioAtual = () => (eu() && cfg() ? G.estagio(cfg(), eu().estagio) : null);
 
   /* ---------- iframe e postMessage ---------- */
@@ -114,6 +125,8 @@
     }
     S.carregando = false;
     S.erro = null;
+    // Na primeira vez com profissão escolhida, o provador abre sozinho (uma vez por visita à página).
+    if (eu()?.profissao && !eu().visual && !E.provadorVisto && S.cfg?.visual) { E.provadorVisto = true; setTimeout(() => abrirProvador(true), 400); }
   }
 
   async function carregar() {
@@ -128,11 +141,26 @@
       if (err.codigo === 'NAO_AUTENTICADO') {
         S.semSessao = true;
         if (dentro) contar('REQUEST_AUTH', { nonce: nonceAuth });
+        else carregarVitrine();
       } else {
         S.erro = err.mensagem || 'Erro ao carregar o jogo.';
       }
       pintar();
     }
+  }
+
+  // Fora do graao, a tela de entrada mostra um escritório do bairro funcionando, com o visual de quem joga.
+  async function carregarVitrine() {
+    try {
+      const d = await chamarApi('GET', '/api/v1/game/showcase');
+      Object.assign(S, { cfg: d.cfg, local: d.local, vitrine: d, delta: d.agora - Date.now() });
+      pintar();
+    } catch {}
+  }
+  function donoVitrine() {
+    const v = S.vitrine, V = root.Visual, gente = [...v.visuais];
+    for (let i = 0; gente.length < 6; i++) gente.push(V.sorteado(cfg().visual, 'vitrine-sorteado-' + i));
+    return { ...v.escritorio, id: 'vitrine-0', visual: gente[0], visitantes: gente.slice(1).map((visual, i) => ({ id: 'vitrine-' + (i + 1), visual })) };
   }
 
   async function autenticarLocal(nome) {
@@ -292,6 +320,7 @@
     return (
       atalho('casa', 'data-abrir="loja"', 'Loja, estoque e ampliação') +
       atalho('nivel', 'data-abrir="carreira"', 'Profissão e habilidades') +
+      `<button class="atalho atalho-eu" data-provador aria-label="Provador: seu visual" title="Provador: seu visual"><img src="${root.Provador.imagem(root.Visual.retrato(visualDe(eu()), cfg().visual))}" width="36" height="36" alt=""></button>` +
       atalhoAvisos() +
       atalho('trofeu', 'data-abrir-ranking', 'Rankings') +
       (eu().profissao ? atalhoAgencia() : '') +
@@ -325,7 +354,7 @@
     const botao = v => {
       const precisa = v.mesas.some(m => G.situacao(m, agora()).problema);
       const prof = cfg().profissoes.find(x => x.id === v.profissao)?.nome || '';
-      return `<button data-visitar="${esc(v.id)}" aria-pressed="${E.visita === v.id}">${rosto(v.id)}<span>${esc(v.nome)}<br><span class="suave peq">nível ${G.nivelDe(cfg(), v.xp)} · ${esc(prof)}</span></span><span class="tem">${precisa ? `${icone('cafe')}<span class="oculto">precisa de ajuda</span>` : ''}</span></button>`;
+      return `<button data-visitar="${esc(v.id)}" aria-pressed="${E.visita === v.id}">${v.real ? retratoDe(v) : rosto(v.id)}<span>${esc(v.nome)}<br><span class="suave peq">nível ${G.nivelDe(cfg(), v.xp)} · ${esc(prof)}</span></span><span class="tem">${precisa ? `${icone('cafe')}<span class="oculto">precisa de ajuda</span>` : ''}</span></button>`;
     };
     return `<button class="aba" data-amigos aria-expanded="${E.amigos}" aria-controls="amigos">${icone('amigos')}<span>Amigos</span></button><div class="caixa gaveta" id="amigos" ${E.amigos ? '' : 'inert'}><header><h2>Amigos</h2><button class="fechar" data-amigos aria-label="Fechar">×</button></header><div class="vizinhos">
       <h3 class="grupo">Jogadores</h3>${reais.length ? reais.map(botao).join('') : '<p class="peq suave">Quando outros jogadores abrirem o escritório, eles aparecem aqui.</p>'}
@@ -795,7 +824,10 @@
       if (!S.local && dentro) {
         return `<header><h2 id="titulo">A agência</h2></header><div class="corpo"><p>Conectando com sua conta do graao...</p><div class="botoes"><button class="botao chama" data-tentar>Tentar novamente</button></div></div>`;
       }
-      return `<header><h2 id="titulo">Entrar em A agência</h2></header><div class="corpo"><p class="suave">Você começa como freelancer no quarto improvisado. Seu progresso fica salvo no servidor.</p><label class="peq" for="nome-local">Seu nome no escritório</label><input id="nome-local" class="campo" type="text" maxlength="40" value="${esc(E.nomeLocal)}"><div class="botoes"><button class="botao chama" data-entrar-local>Entrar no escritório</button></div></div>`;
+      const form = S.local
+        ? `<label for="nome-local">Seu nome no escritório</label><input id="nome-local" class="campo" type="text" maxlength="40" autocomplete="nickname" value="${esc(E.nomeLocal)}"><button class="botao chama" data-entrar-local>Entrar no escritório</button><p class="peq nota">Seu progresso fica salvo no servidor.</p>`
+        : '<p class="cita">Para jogar, abra A agência pela sua conta do graao.</p>';
+      return `<div class="corpo entrada"><p class="marca-entrada" aria-hidden="true">A agência</p><h2 id="titulo">Monte seu escritório e cresça com gente de verdade</h2><p class="lead">Comece como freelancer no quarto improvisado, pegue projetos, ajude os vizinhos e, um dia, abra a sua agência.</p>${form}</div>`;
     }
     if (S.erro) {
       return `<header><h2 id="titulo">Ops</h2></header><div class="corpo"><p>${esc(S.erro)}</p><div class="botoes"><button class="botao chama" data-tentar>Tentar de novo</button></div></div>`;
@@ -936,6 +968,8 @@
     const mostraJanela = !!(S.semSessao || S.erro || (E.janela && S.estado));
     jEl.hidden = !mostraJanela;
     jEl.dataset.qual = S.semSessao ? 'login' : S.erro ? 'erro' : (E.janela ?? '');
+    document.documentElement.classList.toggle('na-entrada', S.semSessao && !dentro);
+    if (S.semSessao && !dentro && S.vitrine && cfg()) mostra(cfg(), donoVitrine(), S.vitrine.escritorio.mesas.length, null, [], null, false);
     if (S.estado && cfg()) {
       const dono = casa();
       mostra(cfg(), dono, quantas(), E.janela === 'mesa' ? E.mesa : null, E.janela === 'mesa' ? [E.mesa] : emQuais(E.uso), E.colocar, !E.visita);
@@ -1162,6 +1196,7 @@
       autenticarLocal(nome);
     },
     tentar() { carregar(); },
+    provador() { abrirProvador(); },
     tela() {
       if (E.telaFora) return contar('tela');
       (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => avisar('Este navegador não deixou abrir em tela cheia.'));

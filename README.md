@@ -25,18 +25,21 @@ Testes das regras e do desenho: `npm test`.
 | `servidor/banco.mjs` | Banco SQLite (`node:sqlite`) e migrações automáticas |
 | `servidor/jogo.mjs` | Orquestração de domínio, transações e idempotência |
 | `servidor/http.mjs` | Servidor HTTP, sessões, SSO HMAC, rate limit e `/api/v1/game/*` |
-| `servidor/dominio/` | Módulos: `carreira`, `carteira` (livro-razão), `tarefas`, `escritorio`, `social`, `conquistas`, `ranking` |
+| `servidor/dominio/` | Módulos: `carreira`, `carteira` (livro-razão), `tarefas`, `escritorio`, `social`, `conquistas`, `ranking`, `agencias`, `visual` |
 | `servidor/migracoes/` | Migrações SQL versionadas (`001-freelancer.sql`, `002-social.sql`) |
 | `js/regras.js` | Regras puras compartilhadas entre servidor e prévia do navegador |
 | `js/dados.js` | Aparências de personagens e equipe das estações |
 | `js/pixel.js` | O motor do desenho: pixel art isométrica calculada ponto a ponto |
 | `js/bonecos.js` | Gente, cachorro, balões e ícones |
+| `js/visual.js` | O visual de cada jogador: a pessoa em pé, montada em camadas (cabelo, roupa, calçado, acessórios) |
+| `js/provador.js` | O provador: abas de peças, paletas de cor e a pessoa girando |
 | `js/moveis.js` | Móveis (com rotação), plantas, paredes e pisos |
 | `js/mundo.js` | O bairro em volta: rua, lago, casas, árvores e carros |
 | `js/desenho.js` | Monta o escritório de cada estágio, móveis colocados e grade do piso |
 | `js/jogo.js` | Cliente web integrado à API `/api/v1/game/*` e ao protocolo do iframe |
 | `js/incorporar.js` | Vai na página que mostra o jogo: encaixa o iframe na janela e abre a tela cheia |
 | `css/jogo.css` | HUD, janelas, abas, botões e os cinco temas |
+| `css/provador.css`, `css/entrada.css` | O provador e a tela de entrada |
 | `fontes/gerar-pixel.py` | Gera a fonte em pixel dos títulos (`agencia-pixel.woff2`) |
 | `exemplo-iframe.html` | Exemplo de página com o jogo num iframe |
 | `docs/desenho-do-jogo.md` | O desenho do jogo: regras, tabela de jobs e decisões |
@@ -62,6 +65,19 @@ as casas viram prédios. Cada tema tem a sua estação, e no tema Noite acendem 
 
 Os desenhos do Habbo não entram aqui. Os [termos da Sulake](https://www.habbo.com/playing-habbo/terms-of-service) proíbem
 usar o material deles fora do serviço e jogos que o substituam. O motivo completo está em `docs/desenho-do-jogo.md`.
+
+**Visual de quem joga:** cada jogador monta o seu no provador (o botão com o próprio rosto, nos atalhos; na primeira vez,
+ele abre sozinho). São 8 tons de pele, 3 expressões, 9 cabelos em 14 cores, 7 partes de cima, 4 de baixo, 4 calçados em 16
+cores, chapéus, óculos e barbas. A pessoa anda pelo escritório desviando dos móveis e aparece no próprio escritório para
+quem visita. Quem ainda não montou o seu aparece com um visual sorteado a partir do identificador.
+
+**Peça nova no provador:** inclua o nome em `config.visual.partes` (o servidor só aceita o que está lá) e o desenho em
+`js/visual.js` (`CABELOS`, `CHAPEUS` ou o tronco em `montar`). O teste `testes/visual.test.mjs` confere que toda peça
+do catálogo tem desenho nos quatro lados.
+
+**Tela de entrada:** fora do graao, quem não entrou vê o painel de entrada e, ao lado, um escritório do bairro funcionando,
+com o visual de jogadores de verdade andando pela sala. Só entram jogadores com o escritório aberto para visitas, e sem nome
+(`GET /api/v1/game/showcase`, a única rota do jogo que não pede login além da entrada).
 
 **Móvel novo:** escreva a função em `js/moveis.js`, com blocos, cilindros e bolas, e chame-a na fase certa, na lista `FASES`
 de `js/desenho.js`.

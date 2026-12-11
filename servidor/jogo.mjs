@@ -9,8 +9,9 @@ import * as social from './dominio/social.mjs';
 import * as conquistas from './dominio/conquistas.mjs';
 import * as ranking from './dominio/ranking.mjs';
 import * as agencias from './dominio/agencias.mjs';
+import * as visual from './dominio/visual.mjs';
 
-const COMANDOS = { ...carreira.comandos, ...tarefas.comandos, ...escritorio.comandos, ...social.comandos, ...agencias.comandos };
+const COMANDOS = { ...carreira.comandos, ...tarefas.comandos, ...escritorio.comandos, ...social.comandos, ...agencias.comandos, ...visual.comandos };
 const SO_LOCAL = ['avancar'];
 
 // relogio() dá a hora em ms; sorteio(), um número de 0 a 1. local: o jogo no seu computador, sem o graao.
@@ -26,9 +27,9 @@ export function criar({ banco, cfg, relogio = Date.now, sorteio = Math.random, l
     return {
       agora: c.agora,
       jogador: {
-        nome: p.display_name_snapshot, profissao: p.primary_profession, xp: p.general_xp, reputacao: p.reputation, estagio: p.office_level,
+        id: p.id, nome: p.display_name_snapshot, profissao: p.primary_profession, xp: p.general_xp, reputacao: p.reputation, estagio: p.office_level,
         creditos: carteira.saldo(c), energia: carreira.energia(c), trilhas: carreira.trilhas(c), bonus: R.bonus(cfg, escritorio.idsQueContam(c)), cafe: escritorio.proximoCafe(c),
-        visivel: !!p.public_office
+        visivel: !!p.public_office, visual: visual.visualDe(cfg, p)
       },
       mesas: tarefas.mesas(c), itens: escritorio.itens(c), vizinhos: social.vizinhos(c), extrato: carteira.extrato(c),
       avisos: social.avisos(c), recados: social.recadosDe(c, c.id), conquistas: conquistas.minhas(c), bloqueados: social.bloqueados(c),
@@ -46,6 +47,17 @@ export function criar({ banco, cfg, relogio = Date.now, sorteio = Math.random, l
       return c.id;
     }),
     // Abrir o jogo também paga os salários vencidos da agência de quem abre.
+    // A vitrine da tela de entrada: um escritório do bairro funcionando e o visual de jogadores de verdade (sem nome:
+    // quem ainda não entrou não vê quem joga). Só de quem deixa o escritório aberto para visitas.
+    vitrine: () => {
+      const c = { banco, cfg, sorteio, agora: relogio(), id: 'vitrine' }, v = cfg.vizinhos.reduce((a, b) => (b.estagio > a.estagio ? b : a));
+      const visuais = banco.prepare('select look from game_profiles where look is not null and public_office = 1 and primary_profession is not null order by random() limit 12').all()
+        .map(p => visual.visualDe(cfg, p)).filter(Boolean).slice(0, 8);
+      return {
+        agora: c.agora, visuais,
+        escritorio: { estagio: v.estagio, xp: v.xp, mesas: v.tarefas.map((_, i) => social.mesaDe(c, v, i).mesa), itens: v.itens.map(([item, x, y, giro], i) => ({ id: `vitrine-${i}`, item, x, y, giro })) }
+      };
+    },
     estado: id => transacao(banco, () => { const c = contexto(id); agencias.acertar(c); return retrato(c); }),
     talentos: (id, opcoes) => agencias.talentos(contexto(id), opcoes),
     placar: (id, opcoes) => ranking.placar(contexto(id), opcoes),

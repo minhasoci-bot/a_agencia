@@ -284,6 +284,167 @@
     },
     "talentos": 30
   },
+  "visual": {
+    "peles": [
+      "#FBE0C8",
+      "#F6CFAE",
+      "#EDBB91",
+      "#E0A67B",
+      "#C68A5E",
+      "#B0744A",
+      "#82522F",
+      "#5E3A22"
+    ],
+    "cabelos": [
+      "#2A2224",
+      "#4A332A",
+      "#74482A",
+      "#A0612D",
+      "#C07A34",
+      "#E3B062",
+      "#F2D98A",
+      "#D8562F",
+      "#A7A7B2",
+      "#F4F1EA",
+      "#3B7BDB",
+      "#E0497A",
+      "#8F52CC",
+      "#2F9455"
+    ],
+    "roupas": [
+      "#FFFFFF",
+      "#2A2C33",
+      "#6B7280",
+      "#E2574C",
+      "#FF6B1A",
+      "#EFB31C",
+      "#2F9455",
+      "#3BAF9A",
+      "#3B7BDB",
+      "#1F3A6B",
+      "#8F52CC",
+      "#E0497A",
+      "#A5672F",
+      "#D9C8A9",
+      "#7A8B3C",
+      "#F6CBE0"
+    ],
+    "partes": {
+      "rosto": [
+        "sorriso",
+        "neutro",
+        "surpreso"
+      ],
+      "cabelo": [
+        "curto",
+        "longo",
+        "espetado",
+        "franja",
+        "coque",
+        "rabo",
+        "black",
+        "moicano",
+        "careca"
+      ],
+      "cima": [
+        "camiseta",
+        "regata",
+        "manga",
+        "moletom",
+        "social",
+        "jaqueta",
+        "vestido"
+      ],
+      "baixo": [
+        "calca",
+        "bermuda",
+        "short",
+        "saia"
+      ],
+      "pes": [
+        "tenis",
+        "bota",
+        "sapato",
+        "chinelo"
+      ],
+      "chapeu": [
+        "nenhum",
+        "bone",
+        "gorro",
+        "chapeu",
+        "fone"
+      ],
+      "oculos": [
+        "nenhum",
+        "quadrado",
+        "redondo",
+        "escuro"
+      ],
+      "barba": [
+        "nenhuma",
+        "barba",
+        "cavanhaque",
+        "bigode"
+      ]
+    },
+    "nomes": {
+      "curto": "Curto",
+      "longo": "Longo",
+      "espetado": "Espetado",
+      "franja": "Com franja",
+      "coque": "Coque",
+      "rabo": "Rabo de cavalo",
+      "black": "Black",
+      "moicano": "Moicano",
+      "careca": "Careca",
+      "camiseta": "Camiseta",
+      "regata": "Regata",
+      "manga": "Manga longa",
+      "moletom": "Moletom",
+      "social": "Camisa social",
+      "jaqueta": "Jaqueta",
+      "vestido": "Vestido",
+      "calca": "Calça",
+      "bermuda": "Bermuda",
+      "short": "Short",
+      "saia": "Saia",
+      "tenis": "Tênis",
+      "bota": "Bota",
+      "sapato": "Sapato",
+      "chinelo": "Chinelo",
+      "nenhum": "Nenhum",
+      "nenhuma": "Nenhuma",
+      "bone": "Boné",
+      "gorro": "Gorro",
+      "chapeu": "Chapéu",
+      "fone": "Fone",
+      "quadrado": "Óculos quadrado",
+      "redondo": "Óculos redondo",
+      "escuro": "Óculos escuro",
+      "barba": "Barba",
+      "cavanhaque": "Cavanhaque",
+      "bigode": "Bigode",
+      "sorriso": "Sorrindo",
+      "neutro": "Tranquilo",
+      "surpreso": "Surpreso"
+    },
+    "padrao": {
+      "pele": 1,
+      "rosto": "sorriso",
+      "cabelo": "curto",
+      "corCabelo": 2,
+      "cima": "camiseta",
+      "corCima": 4,
+      "baixo": "calca",
+      "corBaixo": 9,
+      "pes": "tenis",
+      "corPes": 1,
+      "chapeu": "nenhum",
+      "corChapeu": 0,
+      "oculos": "nenhum",
+      "barba": "nenhuma"
+    }
+  },
   "limites": {
     "jogadasPorMinuto": 60,
     "itens": 60

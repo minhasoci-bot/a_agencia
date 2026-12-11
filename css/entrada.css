@@ -1,0 +1,20 @@
+/* ---------- tela de entrada: o painel à esquerda, o escritório do bairro funcionando à direita ---------- */
+.na-entrada .perfil,.na-entrada .atalhos,.na-entrada .ferramentas,.na-entrada .placa,.na-entrada .volta,.na-entrada .amigos{display:none}
+.na-entrada .cena{background:#0F1A2C}
+@media(min-width:861px){.na-entrada .cena{left:min(440px,40vw)}}
+.na-entrada .janela[data-qual=login]{left:0;top:0;bottom:0;translate:none;width:min(480px,46vw);max-height:none;margin:0;padding:0;justify-content:center;
+  background:linear-gradient(90deg,#0F1A2C 0 78%,#0F1A2C00);color:#EAF1FB;box-shadow:none;--dentro-da-caixa:none}
+.na-entrada .janela[data-qual=login] .corpo{padding:clamp(24px,6vh,56px) clamp(24px,5vw,64px) clamp(24px,6vh,56px) clamp(24px,5vw,72px);overflow:auto;display:grid;gap:10px;max-width:440px}
+.marca-entrada{font:400 30px/1 "Agencia Pixel",Verdana,sans-serif;color:#FFC93C;text-shadow:3px 3px #C2410C,6px 6px #0006;letter-spacing:1px;margin-bottom:10px}
+.entrada h2{font:400 20px/1.35 "Agencia Pixel",Verdana,sans-serif;color:#fff;text-transform:uppercase}
+.entrada .lead{color:#B9C8DD;margin-bottom:14px}
+.entrada label{font-weight:700;color:#D6E2F3;font-size:14px}
+.entrada .campo{background:#E4EEFB;color:#1C2733;border:0;padding:12px 14px;font-size:16px;box-shadow:0 -2px #05080E,0 2px #05080E,-2px 0 #05080E,2px 0 #05080E,inset 0 3px #0000001c}
+.entrada .botao.chama{min-height:48px;margin-top:6px;background:linear-gradient(#FFD35C 50%,#F2B632 50%);color:#3A2200;font-size:16px;--dentro-da-caixa:inset 0 2px #ffffff66,inset 0 -5px #C2410C66}
+.entrada .nota{color:#8FA3BF}
+.entrada .cita{background:#ffffff14;color:#EAF1FB;--c:#ffffff30}
+@media(max-width:860px){
+  .na-entrada .janela[data-qual=login]{width:auto;right:0;top:auto;background:linear-gradient(#0F1A2C00,#0F1A2C 22%);padding-top:60px}
+  .na-entrada .janela[data-qual=login] .corpo{max-width:none;padding:20px}
+  .marca-entrada{font-size:20px}.entrada h2{font-size:20px}
+}

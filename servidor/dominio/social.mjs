@@ -3,6 +3,7 @@
 // nunca ficar vazio: o que fazem sai da hora, sempre igual.
 import { randomUUID } from 'node:crypto';
 import { R, exige, perfilDe, registrar, avisar, inicioDoDia, limpar } from './base.mjs';
+import { visualDe } from './visual.mjs';
 import { lancar } from './carteira.mjs';
 import { ganhar } from './carreira.mjs';
 import { mesas, naMesa, guardar } from './tarefas.mjs';
@@ -14,7 +15,7 @@ const semente = texto => [...texto].reduce((s, l) => (s * 31 + l.charCodeAt(0)) 
 const FOLGA = 45 * R.MIN; // quanto o vizinho demora para entregar e começar de novo
 
 // O que o vizinho v faz agora na mesa i. chave: muda a cada tarefa nova, para a ajuda só valer uma vez.
-function mesaDe(c, v, i) {
+export function mesaDe(c, v, i) {
   const t = R.tarefa(c.cfg, v.tarefas[i]), dura = t.minutos * R.MIN, ciclo = dura + FOLGA, s = semente(v.id + i);
   const desloca = Math.floor(sorte(s) * ciclo), volta = Math.floor((c.agora + desloca) / ciclo), inicio = volta * ciclo - desloca;
   const tipos = Object.keys(c.cfg.problemas.tipos), em = Math.round(inicio + dura * (0.2 + 0.3 * sorte(s + volta * 5.7))), chave = `help:${c.id}:${v.id}:${i}:${volta}`;
@@ -51,7 +52,7 @@ export function vizinhos(c) {
     limit ?`).all(c.id, c.id, c.id, c.cfg.social.vizinhosReais);
   return [
     ...reais.map(p => ({
-      id: p.id, nome: p.display_name_snapshot, profissao: p.primary_profession, xp: p.general_xp, reputacao: p.reputation, estagio: p.office_level, real: true,
+      id: p.id, nome: p.display_name_snapshot, profissao: p.primary_profession, xp: p.general_xp, reputacao: p.reputation, estagio: p.office_level, real: true, visual: visualDe(c.cfg, p),
       mesas: mesas(c, p.id), itens: itens(c, p.id).filter(i => i.x !== null || !R.item(c.cfg, i.item)?.tamanho) // o estoque não aparece
     })),
     ...c.cfg.vizinhos.map(v => ({

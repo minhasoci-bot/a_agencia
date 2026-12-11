@@ -90,6 +90,61 @@
     return m ? [m.x * PASSO_GRADE + 12, m.y * PASSO_GRADE + 12] : null;
   };
 
+  /* ---------- quem joga, andando pela sala ---------- */
+  // Uma volta pela sala, entre lugares livres sorteados, sem passar por cima dos móveis. A pessoa ocupa 2 x 2 quadrados.
+  const rotas = new Map(), PASSO_MS = 420;
+  function rotaDe(cfg, dono, quem = dono.id) {
+    const n = dono.estagio || 1, postos = (dono.itens || []).filter(i => i.x !== null && i.x !== undefined);
+    const chave = `${quem}|${n}|${postos.map(i => `${i.item}${i.x},${i.y},${i.giro || 0}`).join(';')}`;
+    if (rotas.has(chave)) return rotas.get(chave);
+    if (rotas.size > 20) rotas.clear();
+    const { colunas: C, linhas: L } = cfg.sala, g = G.ocupacao(cfg, n, postos);
+    const pode = (x, y) => x >= 0 && y >= 0 && x + 1 < C && y + 1 < L && !g[y * C + x] && !g[y * C + x + 1] && !g[(y + 1) * C + x] && !g[(y + 1) * C + x + 1];
+    let s = 0; for (const ch of chave) s = (s * 31 + ch.charCodeAt(0)) % 2147483647;
+    const sorte = k => P.sorte(s % 9973 + k);
+    const caminho = (de, ate) => { // busca em largura, de quadrado em quadrado
+      const veio = new Map([[de[1] * C + de[0], null]]), fila = [de];
+      while (fila.length) {
+        const [x, y] = fila.shift();
+        if (x === ate[0] && y === ate[1]) { const r = []; for (let k = y * C + x; k !== null; k = veio.get(k)) r.unshift([k % C, Math.floor(k / C)]); return r; }
+        for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (pode(a, b) && !veio.has(b * C + a)) { veio.set(b * C + a, y * C + x); fila.push([a, b]); }
+      }
+      return null;
+    };
+    const livres = []; for (let y = 0; y < L; y++) for (let x = 0; x < C; x++) if (pode(x, y)) livres.push([x, y]);
+    let rota = null;
+    if (livres.length) {
+      const inicio = livres[Math.floor(sorte(1) * livres.length)], alcanca = livres.filter(c => caminho(inicio, c));
+      const paradas = [inicio]; for (let k = 0; k < 5 && alcanca.length > 1; k++) paradas.push(alcanca[Math.floor(sorte(k + 2) * alcanca.length)]);
+      rota = [];
+      paradas.forEach((p, k) => {
+        for (let e = 0; e < 6 + Math.floor(sorte(k + 20) * 10); e++) rota.push({ x: p[0], y: p[1], parado: true });
+        rota.push(...caminho(p, paradas[(k + 1) % paradas.length]).slice(1, -1).map(([x, y]) => ({ x, y })));
+      });
+    }
+    rotas.set(chave, rota);
+    return rota;
+  }
+  // Onde a pessoa está agora: posição em u (o meio dos pés), para onde olha (0 a 3) e se está andando.
+  function ondeAnda(cfg, dono, agora, quem = dono.id) {
+    const rota = rotaDe(cfg, dono, quem);
+    if (!rota?.length) return null;
+    const i = Math.floor(agora / PASSO_MS) % rota.length, a = rota[i], b = rota[(i + 1) % rota.length], f = (agora % PASSO_MS) / PASSO_MS;
+    const anda = !(a.x === b.x && a.y === b.y), dx = b.x - a.x, dy = b.y - a.y;
+    const lado = !anda ? (P.sorte(i) < 0.5 ? 0 : 1) : dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 0 : 2;
+    return { x: (a.x + dx * f + 1) * PASSO_GRADE, y: (a.y + dy * f + 1) * PASSO_GRADE, lado, anda };
+  }
+  function desenhaQuemJoga(saida, T, cfg, { onde, v }, passo, luzDe) {
+    const V = root.Visual, [x, y] = ponto(T, onde.x, onde.y, 0);
+    for (let j = -2; j <= 2; j++) for (let i = -7; i <= 7; i++) { // sombra no piso
+      if ((i / 7.5) ** 2 + (j / 2.6) ** 2 > 1) continue;
+      const X = Math.round(x) + i, Y = Math.round(y) + j, k = Y * T.l + X;
+      if (X >= 0 && Y >= 0 && X < T.l && Y < T.a && T.grupo[k] === T.piso) saida[k] = mistura(saida[k], '#1B1020', 0.28);
+    }
+    const f = luzDe(V.pessoa(v, cfg.visual, onde.lado, onde.anda ? [0, 1, 0, 3][passo % 4] : 0));
+    cola(saida, T, f, Math.round(x) - 12, Math.round(y) - 40, T.oy + (onde.x + onde.y) / 2);
+  }
+
   /* ---------- estações de trabalho ---------- */
   function estacao(i) {
     const x = 28 + (i % 3) * 45, frente = i < 3, y = frente ? 36 : 80;
@@ -188,9 +243,16 @@
       cola(saida, T, f, Math.round(x - 11), Math.round(y - 17), y + 30);
     }
 
+    // Quem joga anda pela sala (no escritório dos vizinhos do bairro, não), com quem estiver de visita. Cada um entra
+    // na ordem certa entre a equipe: quem está mais para trás é desenhado antes.
+    const gente = dono.real !== false && cfg.visual && root.Visual
+      ? [dono, ...(dono.visitantes || [])].filter(p => p.id).map(p => ({ onde: ondeAnda(cfg, dono, agora, p.id), v: p.visual ?? root.Visual.sorteado(cfg.visual, p.id) })).filter(p => p.onde).sort((a, b) => a.onde.x + a.onde.y - b.onde.x - b.onde.y)
+      : [];
+    let g = 0;
     const porCima = [];
     for (let i = 0; i < total; i++) {
       const e = estacao(i), mesa = dono.mesas[i], [gx, gy] = e.gente, s = G.situacao(mesa, agora), [x, y] = ponto(T, gx, gy, 9), X = Math.round(x - 8), Y = Math.round(y - 24);
+      while (g < gente.length && gente[g].onde.x + gente[g].onde.y < gx + gy) desenhaQuemJoga(saida, T, cfg, gente[g++], passo, luzDe);
       if (mesa === undefined) { const [cx, cy] = ponto(T, e.area[0] + e.area[2] / 2, e.area[1] + e.area[3] / 2); porCima.push(['cadeado', cx, Math.round(cy) - 2, i]); continue; }
       const digita = s.fase === 'fazendo' && !s.problema;
       const traco = tracoDe(EQUIPE[i % EQUIPE.length]);
@@ -201,6 +263,7 @@
       else if (s.problema) porCima.push([s.problema.tipo, x, Y, i]);
       else porCima.push([s.andou, x, Y, i]);
     }
+    while (g < gente.length) desenhaQuemJoga(saida, T, cfg, gente[g++], passo, luzDe);
     for (const [tipo, x, y, i] of porCima.sort((a, b) => a[2] - b[2])) {
       if (typeof tipo === 'number') {
         const X = Math.round(x) - 14, Y = y - 8; cola(saida, T, BARRA, X, Y);
@@ -314,5 +377,5 @@
 
   function ondeFica(i) { const [x, y] = ponto(cena.medida, ...estacao(i).gente, 20); return [x * cena.escala, y * cena.escala]; }
 
-  root.Desenho = { rosto, icone, balao, capa, seta, palco, mostra, ondeFica, telaParaGrade, pinta, tempo, montaBase, montaSala, quadro, L, A };
+  root.Desenho = { rosto, icone, balao, capa, seta, palco, mostra, ondeFica, telaParaGrade, pinta, tempo, montaBase, montaSala, quadro, ondeAnda, PASSO_GRADE, L, A };
 })(globalThis);

@@ -179,6 +179,7 @@ export function criarServidorHttp({
     if (caminho === '/api/v1/game/social/block') return { cmd: 'bloquear', map: b => ({ jogador: b.jogador }) };
     if (caminho === '/api/v1/game/social/unblock') return { cmd: 'desbloquear', map: b => ({ jogador: b.jogador }) };
     if (caminho === '/api/v1/game/social/report') return { cmd: 'denunciar', map: b => ({ jogador: b.jogador, motivo: b.motivo, recado: b.recado ?? null }) };
+    if (caminho === '/api/v1/game/profile/look') return { cmd: 'visual', map: b => ({ visual: b.visual }) };
     if (caminho === '/api/v1/game/profile/privacy') return { cmd: 'privacidade', map: b => ({ visivel: b.visivel }) };
     if (caminho === '/api/v1/game/notifications/read') return { cmd: 'lerAvisos', map: () => ({}) };
     if (caminho === '/api/v1/game/dev/advance') return { cmd: 'avancar', map: () => ({}) };
@@ -252,6 +253,11 @@ export function criarServidorHttp({
             commandsTotal: metricas.commandsTotal,
             errorsTotal: metricas.errorsTotal
           }, requestId);
+        }
+
+        if (metodo === 'GET' && caminho === '/api/v1/game/showcase') {
+          finalizar(200);
+          return enviarJson(res, 200, { local, cfg, ...jogo.vitrine() }, requestId);
         }
 
         if (metodo === 'POST' && caminho === '/api/v1/game/auth/local') {

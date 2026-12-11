@@ -79,5 +79,13 @@
     return x >= 0 && y >= 0 && x + l <= cfg.sala.colunas && y + p <= cfg.sala.linhas && ![...ocupadas(cfg, n), ...postos.map(q => area(cfg, q))].some(b => bate(a, b));
   }
 
-  root.Agencia = { MIN, HORA, ETAPAS, tarefa, profissaoDa, item, estagio, nivelDe, xpDoNivel, energia, gastoDeEnergia, bonus, abordagem, duracao, impede, sortearProblemas, situacao, adianta, precoDeAdiantar, qualidade, perdas, recompensa, area, cabe };
+  // O piso em quadrados: 1 onde há porta, estação ou móvel. postos: os móveis colocados no chão.
+  function ocupacao(cfg, n, postos) {
+    const { colunas: C, linhas: L } = cfg.sala, g = new Uint8Array(C * L);
+    for (const [x, y, l, p] of [...ocupadas(cfg, n), ...postos.filter(q => item(cfg, q.item)?.tamanho && Number.isInteger(q.x)).map(q => area(cfg, q))])
+      for (let j = Math.max(0, y); j < Math.min(L, y + p); j++) for (let i = Math.max(0, x); i < Math.min(C, x + l); i++) g[j * C + i] = 1;
+    return g;
+  }
+
+  root.Agencia = { MIN, HORA, ETAPAS, tarefa, profissaoDa, item, estagio, nivelDe, xpDoNivel, energia, gastoDeEnergia, bonus, abordagem, duracao, impede, sortearProblemas, situacao, adianta, precoDeAdiantar, qualidade, perdas, recompensa, area, cabe, ocupacao };
 })(globalThis);
