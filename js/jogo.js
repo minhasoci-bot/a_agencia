@@ -608,6 +608,18 @@
     return `<header><h2 id="titulo">${titulo}</h2>${podeFechar ? '<button class="fechar" data-fechar aria-label="Fechar">×</button>' : ''}</header><div class="corpo">${corpo}</div>`;
   }
 
+  // A placa fica no meio de cima. Se a barra do perfil chega até ela, vai para o lado; sem espaço do lado, desce.
+  function encaixaPlaca() {
+    const pl = $('.placa'), pf = $('.perfil');
+    Object.assign(pl.style, { left: '', top: '', translate: '', maxWidth: '' });
+    if (pl.offsetParent === null) return;
+    const a = pf.getBoundingClientRect(), b = pl.getBoundingClientRect();
+    if (b.left >= a.right + 8 || b.top >= a.bottom + 8) return;
+    const livre = innerWidth - a.right - 24;
+    if (livre >= 220) Object.assign(pl.style, { left: a.right + 12 + 'px', translate: 'none', maxWidth: Math.min(320, livre) + 'px' });
+    else pl.style.top = a.bottom + 8 + 'px';
+  }
+
   function posiciona() {
     const el = $('.janela'), perto = E.janela === 'mesa' && innerWidth > 700 && !S.semSessao && !S.erro;
     el.classList.toggle('perto', perto);
@@ -719,6 +731,7 @@
       mostra(cfg(), dono, quantas(), E.janela === 'mesa' ? E.mesa : null, E.janela === 'mesa' ? [E.mesa] : emQuais(E.uso), E.colocar, !E.visita);
     }
     por('placa', placa());
+    encaixaPlaca();
     posiciona();
   }
 
@@ -925,7 +938,9 @@
 
   /* ---------- começo ---------- */
   usarTema(new URLSearchParams(location.search).get('tema'));
-  palco($('.cena'), agora, pintar, n => { E.perto = n; por('placa', placa()); });
+  palco($('.cena'), agora, pintar, n => { E.perto = n; por('placa', placa()); encaixaPlaca(); });
+  addEventListener('resize', encaixaPlaca);
+  document.fonts?.ready.then(encaixaPlaca);
   seta(FERRAMENTAS.ver.icone).then(u => $('.cena').style.setProperty('--seta', `url(${u}) 0 0, pointer`));
   if (dentro) {
     contar('GAME_READY');
