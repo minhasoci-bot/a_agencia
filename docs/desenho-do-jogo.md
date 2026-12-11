@@ -88,18 +88,31 @@ Jobs do lançamento (custo, peças e valor em verba):
 - **Toda jogada é uma função do banco**, com trava na mesa: dois amigos tocando ao mesmo tempo não levam a mesma peça.
 - **Tabelas:** `go_rede_agencies` (verba, XP, cachorro), `go_rede_agency_desks` (mesa, job, início, duração, entrega,
   problemas), `go_rede_agency_events` (quem visitou, ajudou, pegou; o diário e o limite de uma peça por pessoa).
-- **Desenho em SVG na própria página**, sem motor de jogo: um escritório com até 12 mesas não precisa de um, e cada mesa
-  continua acessível por teclado e leitor de tela.
+- **Desenho em pixel art isométrica na própria página**, sem motor de jogo de terceiros: um escritório com até 12 mesas não
+  precisa de um. Por cima da pintura há uma camada invisível com as mesas, que continuam acessíveis por teclado e leitor de
+  tela.
 - **No feed:** só entrega de job de 24 h ou mais, nível novo e pedido de ajuda, uma notícia por dia por pessoa. O excesso de
   notícias do jogo cansava no Orkut. Quem não quer ver desliga no filtro.
 - **Limites:** 60 jogadas por minuto por pessoa.
 
 ## Abordagens
 
-1. **Regras próprias, com as proporções medidas no original, em SVG** (escolhida). Cabe no servidor atual e fica livre de
+1. **Regras próprias, com as proporções medidas no original, e desenho próprio** (escolhida). Cabe no servidor atual e fica livre de
    disputa.
 2. Adaptar uma recriação de fãs: mais rápida, proibida para uso comercial.
 3. Motor de jogo (PixiJS, WebGL): mais animação, mais código para baixar no celular e acessibilidade refeita à mão.
+
+## De onde vem o visual
+
+O pedido foi montar o visual com arquivos do Habbo. Há projetos de fãs que os usam, mas esses desenhos não podem entrar no
+jogo (pesquisa de 11/12/2026):
+
+| Opção | Resultado |
+|---|---|
+| Desenhos do Habbo | A Sulake é dona. Os [termos](https://www.habbo.com/playing-habbo/terms-of-service) vetam usar o material fora do serviço e proíbem "retros" e serviços substitutos. Fã-site, só com aprovação por escrito |
+| Programas livres que imitam o Habbo | O código é aberto, mas os móveis e personagens que eles carregam continuam sendo da Sulake |
+| [Isometric Furniture](https://opengameart.org/content/isometric-furniture) e [Furniture and Walls](https://opengameart.org/content/isometric-furniture-and-walls), domínio público | Podem ser usados, mas não têm computador, escritório nem gente, e os estilos não combinam |
+| **Desenho próprio em código** (escolhida) | Mesmo estilo, sem disputa, sem baixar imagem e fácil de aumentar |
 
 ## O que já foi provado
 

@@ -1,6 +1,6 @@
 // A partida: telas, jogadas e a conversa com a página que mostra o jogo num iframe.
 (function (root) {
-  const G = root.Agencia, { PESSOAS, MINHA: eu, VIZINHOS: VIZ, DIARIO: diario } = root.Dados, { rosto, sala, tempo } = root.Desenho;
+  const G = root.Agencia, { PESSOAS, MINHA: eu, VIZINHOS: VIZ, DIARIO: diario } = root.Dados, { rosto, icone, balao, capa, sala, ligar, tempo } = root.Desenho;
   const H = G.HORA, acaso = Math.random;
   const $ = sel => document.querySelector(sel);
   const num = n => n.toLocaleString('pt-BR');
@@ -19,6 +19,7 @@
 
   /* ---------- iframe ---------- */
   const dentro = root.parent !== root;
+  document.documentElement.classList.toggle('dentro', dentro);
   const TEMAS = ['classico', 'noite', 'rosa', 'verde', 'laranja'];
   // Destino aberto: as mensagens só levam medidas da tela, nada da pessoa.
   const contar = (tipo, dados) => { if (dentro) root.parent.postMessage({ de: 'a-agencia', tipo, ...dados }, '*'); };
@@ -48,31 +49,32 @@
     const mesa = dono.mesas[i], s = G.situacao(mesa, agora()), meu = dono === eu, cab = `<h2>Mesa ${i + 1}</h2>`;
     if (!mesa) {
       const [nivel, custo] = MESA_NOVA[i - 4], falta = G.nivelDe(eu.xp) < nivel ? `Abre no nível ${nivel}.` : eu.verba < custo ? 'A verba ainda não cobre esta mesa.' : '';
-      return `${cab}<p>Mais uma pessoa na equipe, mais um job ao mesmo tempo. Custa ${custo} de verba.</p><div class="botoes"><button class="botao chama" data-jogo="mesa" ${falta ? 'disabled' : ''}>abrir mesa</button></div>${falta ? `<p class="suave peq">${falta}</p>` : ''}`;
+      return `${cab}<p class="fala">${balao('cadeado')}<span>Mais uma pessoa na equipe, mais um job ao mesmo tempo. Custa ${custo} de verba.</span></p><div class="botoes"><button class="botao chama" data-jogo="mesa" ${falta ? 'disabled' : ''}>abrir mesa</button></div>${falta ? `<p class="suave peq">${falta}</p>` : ''}`;
     }
     if (s.fase === 'livre') {
       if (!meu) return `${cab}<p>Nenhum job nesta mesa agora.</p>`;
       const n = G.nivelDe(eu.xp);
-      return `${cab}<p class="suave">Escolha o próximo job.</p><div class="jobs">${G.JOBS.map(j => `<button data-aceitar="${j.id}" ${n < j.nivel || eu.verba < j.custo ? 'disabled' : ''}><strong>${j.nome}</strong><span class="peq">custa ${num(j.custo)}</span><span class="suave peq">${n < j.nivel ? `abre no nível ${j.nivel}` : `${j.horas} h${j.entregas > 1 ? `, ${j.entregas} entregas` : ''}, ${j.xp} XP`}</span><span class="peq">rende ${num(j.pecas * j.valor * j.entregas)}</span></button>`).join('')}</div>`;
+      return `${cab}<p class="suave">Escolha o próximo job.</p><div class="jobs">${G.JOBS.map(j => `<button data-aceitar="${j.id}" ${n < j.nivel || eu.verba < j.custo ? 'disabled' : ''}>${capa(j.id)}<strong>${j.nome}</strong><span class="peq">custa ${num(j.custo)}</span><span class="suave peq">${n < j.nivel ? `abre no nível ${j.nivel}` : `${j.horas} h${j.entregas > 1 ? `, ${j.entregas} entregas` : ''}, ${j.xp} XP`}</span><span class="peq">rende ${num(j.pecas * j.valor * j.entregas)}</span></button>`).join('')}</div>`;
     }
     const j = G.job(mesa.job), r = G.rende(mesa, agora());
     if (s.fase === 'pronto') {
-      if (meu) return `${cab}<p><strong>${j.nome}</strong> pronto. Você entrega ${r.pecas} de ${j.pecas} peças e recebe ${num(r.pecas * j.valor)} de verba.</p><div class="botoes"><button class="botao chama" data-jogo="entregar">entregar job</button></div><p class="suave peq nota">Quem demora a entregar pode perder peças para os amigos. Pelo menos ${r.piso} são sempre suas.</p>`;
+      if (meu) return `${cab}<p class="fala">${balao('pronto')}<span><strong>${j.nome}</strong> pronto. Você entrega ${r.pecas} de ${j.pecas} peças e recebe ${num(r.pecas * j.valor)} de verba.</span></p><div class="botoes"><button class="botao chama" data-jogo="entregar">entregar job</button></div><p class="suave peq nota">Quem demora a entregar pode perder peças para os amigos. Pelo menos ${r.piso} são sempre suas.</p>`;
       const ja = mesa.levadas.eu;
       if (!acesso(E.visita).pegar) return `${cab}<p><strong>${j.nome}</strong> pronto, esperando a entrega.</p><p class="suave peq nota">Aqui você pode visitar${acesso(E.visita).ajudar ? ' e ajudar' : ''}, mas não pegar peças.</p>`;
       return `${cab}<p><strong>${j.nome}</strong> pronto, esperando a entrega.</p><div class="botoes"><button class="botao chama" data-jogo="pegar" ${ja || !r.livres ? 'disabled' : ''}>pegar uma peça</button></div><p class="suave peq nota">${ja ? 'Você já pegou a sua.' : r.livres ? `Vale ${j.valor} de verba.${dono.cao ? ' Cuidado com o cachorro.' : ''}` : 'O que sobrou é do dono.'}</p>`;
     }
     const prob = s.problema && G.PROBLEMAS[s.problema.tipo], custo = Math.max(10, Math.round(j.custo * 0.15));
-    return `${cab}<p><strong>${j.nome}</strong>${j.entregas > 1 ? `, entrega ${mesa.entrega} de ${j.entregas}` : ''}</p><p class="suave">${s.etapa}. Faltam ${tempo(s.falta)}.</p><div class="barra nota"><i style="width:${s.andou * 100}%"></i></div>${prob ? `<p class="cita"><strong>${prob.nome}.</strong> ${meu ? `Se ninguém resolver, o job perde ${Math.round(prob.perda * 100)}% das peças.` : 'Sua ajuda rende 2 XP e 5 de verba.'}</p>` : ''}<div class="botoes">${prob && (meu || acesso(E.visita).ajudar) ? `<button class="botao chama" data-jogo="resolver">${prob.acao.toLowerCase()}</button>` : ''}${meu ? `<button class="botao" data-jogo="adiantar" ${mesa.adiantou[s.etapa] || eu.verba < custo ? 'disabled' : ''}>${mesa.adiantou[s.etapa] ? 'etapa já adiantada' : `adiantar (${custo} de verba)`}</button>` : ''}</div>`;
+    return `${cab}<p><strong>${j.nome}</strong>${j.entregas > 1 ? `, entrega ${mesa.entrega} de ${j.entregas}` : ''}</p><p class="suave">${s.etapa}. Faltam ${tempo(s.falta)}.</p><div class="barra nota"><i style="width:${s.andou * 100}%"></i></div>${prob ? `<p class="cita fala">${balao(s.problema.tipo)}<span><strong>${prob.nome}.</strong> ${meu ? `Se ninguém resolver, o job perde ${Math.round(prob.perda * 100)}% das peças.` : 'Sua ajuda rende 2 XP e 5 de verba.'}</span></p>` : ''}<div class="botoes">${prob && (meu || acesso(E.visita).ajudar) ? `<button class="botao chama" data-jogo="resolver">${prob.acao.toLowerCase()}</button>` : ''}${meu ? `<button class="botao" data-jogo="adiantar" ${mesa.adiantou[s.etapa] || eu.verba < custo ? 'disabled' : ''}>${mesa.adiantou[s.etapa] ? 'etapa já adiantada' : `adiantar (${custo} de verba)`}</button>` : ''}</div>`;
   }
   function telaAgencia() {
     const dono = E.visita ? VIZ[E.visita] : eu, n = G.nivelDe(dono.xp), de = G.xpDoNivel(n), ate = G.xpDoNivel(n + 1), total = E.visita ? dono.mesas.length : MESAS;
     if (E.mesa >= total) E.mesa = 0;
-    const lado = E.visita ? '<button class="botao" data-visitar="">voltar para a minha</button>' : eu.cao ? '<span class="suave">Pastel está de guarda</span>' : `<button class="botao" data-jogo="cao" ${eu.verba < 250 ? 'disabled' : ''}>adotar cachorro (250)</button>`;
-    return `<section class="caixa"><div class="placar"><div><h1>${E.visita ? `Agência de ${esc(primeiro(E.visita))}` : 'A agência'}</h1><span class="suave">${fase(n)}</span></div><div><b>${num(dono.verba)}</b> <span class="suave">de verba</span></div><div class="xp"><strong>Nível ${n}</strong> <span class="suave peq">${dono.xp - de} de ${ate - de} XP</span><div class="barra"><i style="width:${(dono.xp - de) / (ate - de) * 100}%"></i></div></div>${lado}</div></section>
-    <div class="jogo"><section class="caixa cena"><div class="sala">${sala(dono, total, E.mesa, agora())}</div></section><section class="caixa" data-painel>${painel(dono, E.mesa)}</section></div>
+    const lado = E.visita ? '<button class="botao" data-visitar="">voltar para a minha</button>' : eu.cao ? `<span class="conta peq">${icone('cao')}Pastel está de guarda</span>` : `<button class="botao" data-jogo="cao" ${eu.verba < 250 ? 'disabled' : ''}>adotar cachorro (250)</button>`;
+    return `<section class="caixa hud"><div class="placar"><div class="conta">${E.visita ? rosto(E.visita) : icone('casa')}<div><h1>${E.visita ? `Agência de ${esc(primeiro(E.visita))}` : 'A agência'}</h1><span class="peq">${fase(n)}</span></div></div><div class="conta">${icone('verba')}<div><b>${num(dono.verba)}</b><span class="peq">de verba</span></div></div><div class="conta xp">${icone('nivel')}<div><b>Nível ${n}</b> <span class="peq">${dono.xp - de} de ${ate - de} XP</span><div class="barra"><i style="width:${(dono.xp - de) / (ate - de) * 100}%"></i></div></div></div>${lado}</div></section>
+    <div class="jogo"><section class="caixa cena"><div class="sala">${sala(dono, total, E.mesa, agora())}</div></section>
+    <section class="caixa" data-painel>${painel(dono, E.mesa)}</section>
     <section class="caixa"><header><h2>Agências dos amigos</h2></header><div class="vizinhos">${Object.entries(VIZ).sort((a, b) => b[1].xp - a[1].xp).map(([id, v]) => `<button data-visitar="${id}" aria-pressed="${E.visita === id}">${rosto(id)}${esc(primeiro(id))}<br><span class="suave">nível ${G.nivelDe(v.xp)}</span></button>`).join('')}</div></section>
-    <section class="caixa"><header><h2>O que aconteceu</h2><button class="botao" data-jogo="tempo">avançar 1 hora</button></header><ul class="diario">${diario.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="suave peq nota">O botão de avançar o tempo só existe nesta prévia.</p></section>`;
+    <section class="caixa"><header><h2>O que aconteceu</h2></header><ul class="diario">${diario.map(t => `<li>${esc(t)}</li>`).join('')}</ul><div class="botoes"><button class="botao" data-jogo="tempo">avançar 1 hora</button></div><p class="suave peq nota">O botão de avançar o tempo só existe nesta prévia.</p></section></div>`;
   }
 
   /* ---------- jogadas ---------- */
@@ -121,7 +123,8 @@
   let ultimo = '';
   function pintar() {
     const [chave, valor] = Object.entries(document.activeElement?.dataset ?? {})[0] ?? [], fila = $('.vizinhos')?.scrollLeft ?? 0;
-    $('#jogo').innerHTML = telaAgencia(); ultimo = retrato(); $('.vizinhos').scrollLeft = fila;
+    $('#jogo').innerHTML = telaAgencia(); ultimo = retrato();
+    const dono = E.visita ? VIZ[E.visita] : eu; ligar($('.sala'), dono, E.visita ? dono.mesas.length : MESAS, E.mesa, agora); $('.vizinhos').scrollLeft = fila;
     if (chave) $(`#jogo [data-${chave}="${valor}"]`)?.focus({ preventScroll: true });
   }
   setInterval(() => { if (!document.hidden && retrato() !== ultimo) pintar(); }, 1000);
