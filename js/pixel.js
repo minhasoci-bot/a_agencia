@@ -59,7 +59,13 @@
       this.face = new Uint8Array(t);
       this.luz = new Uint8Array(t);               // 1: brilha no escuro
     }
-    // Começa um objeto. contorno: 2 contorna contra tudo, 1 só contra o vazio, 0 não contorna.
+    // Uma cópia independente, para desenhar por cima sem refazer o que já está pronto.
+    copia() {
+      const c = Object.assign(Object.create(Tela.prototype), this);
+      for (const k of ['px', 't', 'grupo', 'peca', 'face', 'luz', 'contornos']) c[k] = this[k].slice();
+      return c;
+    }
+    // Começa um objeto. contorno: 2 contorna contra tudo, 1 só contra o terreno, 0 não contorna, -1 é o próprio terreno.
     objeto(contorno = 2) { this.contornos[++this.g] = contorno; return this.g; }
     varre(x0, y0, x1, y1, faz) {
       x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(this.l - 1, Math.ceil(x1)); y1 = Math.min(this.a - 1, Math.ceil(y1));
@@ -77,13 +83,14 @@
         const tx = X1 - bx, ty = Y1 - by, t = Math.min(tx, ty, Z1);
         if (t < Math.max(x - bx, y - by, z) - 1e-6) return;
         const face = t === Z1 ? TOPO : t === ty ? ESQ : DIR;
-        let c = cores[face];
+        let c = cores[face], a = 0, b = 0;
+        if (tex || typeof luz === 'function') { a = Math.floor(face === DIR ? by + t - y : bx + t - x); b = Math.floor(face === TOPO ? by + t - y : t - z); }
         if (tex) {
-          const m = face === DIR ? tex(face, Math.floor(by + t - y), Math.floor(t - z)) : face === ESQ ? tex(face, Math.floor(bx + t - x), Math.floor(t - z)) : tex(face, Math.floor(bx + t - x), Math.floor(by + t - y));
+          const m = tex(face, a, b);
           if (m === null) return;
           if (m !== undefined) c = face === DIR && !op.reto ? tom(m, 0.86) : cor(m);
         }
-        this.poe(i, t, c, face, typeof luz === 'function' ? luz(face) : luz);
+        this.poe(i, t, c, face, typeof luz === 'function' ? luz(face, a, b) : luz);
       });
       return this;
     }
@@ -138,13 +145,13 @@
       const { l, a, px, t, grupo, peca, face, contornos } = this, sai = new Uint32Array(px);
       const fundura = i => t[i] < -1e5 ? -1e6 : 2 * Math.floor(i / l) + 3 * t[i];
       for (let i = 0; i < px.length; i++) {
-        const g = grupo[i]; if (!g) continue;
-        const x = i % l, modo = contornos[g], d = fundura(i);
+        const g = grupo[i], modo = contornos[g]; if (!g || modo < 1) continue;
+        const x = i % l, d = fundura(i);
         const viz = [x > 0 ? i - 1 : -1, x < l - 1 ? i + 1 : -1, i - l, i + l < px.length ? i + l : -1];
         let borda = false, dobra = false;
         for (const v of viz) {
           const gv = v < 0 ? 0 : grupo[v];
-          if (gv !== g) { if (modo && (!gv || (modo === 2 && (contornos[gv] < 2 || fundura(v) < d)))) borda = true; }
+          if (gv !== g) { if (!gv || contornos[gv] < 0 || (modo === 2 && (contornos[gv] < 2 || fundura(v) < d))) borda = true; }
           else if (modo === 2 && peca[v] !== peca[i] && d - fundura(v) > 5) dobra = true;
         }
         if (borda) sai[i] = tom(px[i], 0.3);

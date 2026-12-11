@@ -1,31 +1,33 @@
 @font-face{font-family:"Agencia Pixel";src:url(../fontes/agencia-pixel.woff2) format("woff2");font-display:swap}
 
 /* ---------- temas ---------- */
-:root{color-scheme:light;--fundo:#CFE0F5;--caixa:#fff;--borda:#B3C8E4;--linha:#E1E9F4;--tinta:#1C2733;--suave:#54637A;--link:#1B57A8;--aba:#A9CAF4;--on:#2B65BD;--zebra:#E9F2FC;--botao1:#fff;--botao2:#DCE4EE;--contorno:#17233B;--barra:#2B65BD;--hud:#17325E;--marca:#FF6B1A;--forte:#C2410C;--forte-t:#fff;--ceu1:#8CCBF2;--ceu2:#BFE3FA;--ceu3:#E2F3FE}
-[data-tema=noite]{color-scheme:dark;--fundo:#131C29;--caixa:#1D2838;--borda:#3A4C68;--linha:#2A384D;--tinta:#E9EFF7;--suave:#A6B5C9;--link:#93BFFF;--aba:#2A4268;--on:#8DB9FF;--zebra:#243247;--botao1:#3B4D6A;--botao2:#2A384D;--contorno:#05080E;--barra:#2A4A7C;--hud:#0B1220;--forte:#FF8A47;--forte-t:#2A1000;--ceu1:#10182B;--ceu2:#1B2B46;--ceu3:#2A3F63}
-[data-tema=rosa]{--fundo:#F8DCEA;--borda:#E7B5CD;--linha:#F6E6EE;--link:#A01F62;--aba:#F2B4D0;--on:#B82A72;--zebra:#FDF0F6;--contorno:#3D0A25;--barra:#B82A72;--hud:#6A0F3E;--ceu1:#F5A9C9;--ceu2:#FBCFE2;--ceu3:#FFEAF3}
-[data-tema=verde]{--fundo:#D8EDD3;--borda:#AFD3A7;--linha:#E7F2E4;--link:#236B2C;--aba:#B0DBA6;--on:#2C7A37;--zebra:#EFF8ED;--contorno:#0E2C13;--barra:#2C7A37;--hud:#154A1C;--ceu1:#8FD6C4;--ceu2:#BFEBDC;--ceu3:#E4F8EF}
-[data-tema=laranja]{--fundo:#FFE1C9;--borda:#EFBD95;--linha:#FAEADD;--link:#A63A08;--aba:#FFC59A;--on:#B8440D;--zebra:#FFF4EB;--contorno:#3D1600;--barra:#B8440D;--hud:#6B2400;--ceu1:#FFB784;--ceu2:#FFD6AE;--ceu3:#FFF0DC}
+:root{color-scheme:light;--fundo:#CFE0F5;--caixa:#fff;--borda:#B3C8E4;--linha:#E1E9F4;--tinta:#1C2733;--suave:#54637A;--link:#1B57A8;--aba:#A9CAF4;--on:#2B65BD;--zebra:#E9F2FC;--botao1:#fff;--botao2:#DCE4EE;--contorno:#17233B;--barra:#2B65BD;--hud:#17325E;--marca:#FF6B1A;--forte:#C2410C;--forte-t:#fff}
+[data-tema=noite]{color-scheme:dark;--fundo:#131C29;--caixa:#1D2838;--borda:#3A4C68;--linha:#2A384D;--tinta:#E9EFF7;--suave:#A6B5C9;--link:#93BFFF;--aba:#2A4268;--on:#8DB9FF;--zebra:#243247;--botao1:#3B4D6A;--botao2:#2A384D;--contorno:#05080E;--barra:#2A4A7C;--hud:#0B1220;--forte:#FF8A47;--forte-t:#2A1000}
+[data-tema=rosa]{--fundo:#F8DCEA;--borda:#E7B5CD;--linha:#F6E6EE;--link:#A01F62;--aba:#F2B4D0;--on:#B82A72;--zebra:#FDF0F6;--contorno:#3D0A25;--barra:#B82A72;--hud:#6A0F3E}
+[data-tema=verde]{--fundo:#D8EDD3;--borda:#AFD3A7;--linha:#E7F2E4;--link:#236B2C;--aba:#B0DBA6;--on:#2C7A37;--zebra:#EFF8ED;--contorno:#0E2C13;--barra:#2C7A37;--hud:#154A1C}
+[data-tema=laranja]{--fundo:#FFE1C9;--borda:#EFBD95;--linha:#FAEADD;--link:#A63A08;--aba:#FFC59A;--on:#B8440D;--zebra:#FFF4EB;--contorno:#3D1600;--barra:#B8440D;--hud:#6B2400}
 
 /* ---------- base ---------- */
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;background:var(--fundo)}
-body{margin:0;color:var(--tinta);font:15px/1.5 Arial,"Helvetica Neue",Arimo,sans-serif;overflow-x:clip}
+body{margin:0;color:var(--tinta);font:15px/1.5 Arial,"Helvetica Neue",Arimo,sans-serif;overflow:hidden}
 h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
 /* A fonte em pixel só fica nítida em 10, 20 ou 30 px. */
-h1,h2,.placar b{font:400 20px/1.2 "Agencia Pixel",Verdana,sans-serif;font-synthesis:none}
+h1,h2,.perfil b,.sobe{font:400 20px/1.2 "Agencia Pixel",Verdana,sans-serif;font-synthesis:none}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--on);outline-offset:3px}
 svg,img,canvas{display:block}
 img,canvas{image-rendering:pixelated}
 .icone{flex:none}
 .suave{color:var(--suave)}.peq{font-size:13px}.nota{margin-top:10px}
-main{display:grid;gap:16px;max-width:996px;margin:auto;padding:12px}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* O jogo é uma tela só, do tamanho da janela: a cena no fundo e o HUD por cima. */
+main{position:fixed;inset:0;overflow:hidden;--borda-tela:max(10px,env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
 
 /* ---------- janelas e botões: cantos de um ponto, como no desenho ---------- */
-.caixa,.botao,.jobs button,.vizinhos button,.cita,.rosto,.barra,.aviso{--c:var(--contorno);--dentro-da-caixa:0 0 #0000;border:0;border-radius:0;box-shadow:0 -2px var(--c),0 2px var(--c),-2px 0 var(--c),2px 0 var(--c),var(--dentro-da-caixa)}
+.caixa,.botao,.jobs button,.vizinhos button,.cita,.rosto,.barra,.aviso,.atalho,.ferramenta,.fechar,.aba,.tabuleta,.placa,.selo{--c:var(--contorno);--dentro-da-caixa:0 0 #0000;border:0;border-radius:0;box-shadow:0 -2px var(--c),0 2px var(--c),-2px 0 var(--c),2px 0 var(--c),var(--dentro-da-caixa)}
 .caixa{background:var(--caixa);margin:2px;padding:14px;--dentro-da-caixa:0 6px color-mix(in srgb,var(--contorno) 22%,transparent)}
-.caixa>header,[data-painel]>h2{margin:-14px -14px 14px;padding:8px 14px;background:var(--barra);color:#fff;box-shadow:inset 0 2px #ffffff40,inset 0 -2px #00000030,0 2px var(--contorno)}
+.caixa>header{margin:-14px -14px 14px;padding:8px 14px;background:var(--barra);color:#fff;box-shadow:inset 0 2px #ffffff40,inset 0 -2px #00000030,0 2px var(--contorno)}
 .caixa>header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .botao{background:linear-gradient(var(--botao1) 50%,var(--botao2) 50%);color:var(--tinta);margin:2px;padding:8px 14px 10px;font-weight:700;min-height:38px;--dentro-da-caixa:inset 0 2px #ffffff55,inset 0 -4px #0000001f}
 .botao:hover:not(:disabled){filter:brightness(1.06)}.botao:active:not(:disabled){--dentro-da-caixa:inset 0 4px #0000002b;padding:10px 14px 8px}.botao:disabled{opacity:.55;cursor:default}
@@ -36,47 +38,80 @@ main{display:grid;gap:16px;max-width:996px;margin:auto;padding:12px}
 .barra{height:8px;background:var(--linha);overflow:hidden;margin:2px}.barra i{display:block;height:100%;background:linear-gradient(#8CC4FF 25%,#3B8BEB 25% 75%,#1B57A8 75%);transition:width .4s steps(8)}
 .rosto{display:block;background:var(--aba);width:54px;height:54px;margin:2px;flex:none}
 
-/* ---------- placar ---------- */
-.hud{background:var(--hud);color:#fff;padding:10px 14px;--dentro-da-caixa:inset 0 2px #ffffff2e,0 6px color-mix(in srgb,var(--contorno) 22%,transparent)}
-.placar{display:flex;gap:12px 28px;align-items:center;flex-wrap:wrap}.placar b{display:block;font-variant-numeric:tabular-nums}
-.placar .peq{color:#D6E2F3}.placar .conta:not(:first-child) b{color:#FFD35C}
-.conta{display:flex;align-items:center;gap:10px}.conta .rosto{width:36px;height:36px}.conta .rosto img{width:36px;height:36px}
-.placar .xp{flex:1;min-width:190px}.placar .xp>div{flex:1}.placar .xp b{display:inline;margin-right:6px}.placar .barra{margin-top:4px;background:#0000004d}.placar .barra i{background:linear-gradient(#FFF0A8 25%,#FFC93C 25% 75%,#E39A12 75%)}
-
-/* ---------- escritório ---------- */
-.jogo{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px}
-.cena{padding:0;overflow:clip}
-.sala{background:linear-gradient(var(--ceu1),var(--ceu2) 45%,var(--ceu3))}
-.palco{position:relative;margin:auto}
-.palco canvas{width:100%;height:auto;aspect-ratio:336/252}
-.palco svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-.mesa{cursor:pointer;outline:0}.mesa rect,.mesa polygon{fill:transparent;stroke:transparent}
+/* ---------- a cena ---------- */
+.cena{position:absolute;inset:0;overflow:hidden;background:var(--fundo);cursor:var(--seta,default)}
+.cena canvas,.cena svg{position:absolute;left:0;top:0}
+.cena svg{touch-action:manipulation}
+.mesa{cursor:var(--seta,pointer);outline:0}.mesa rect,.mesa polygon{fill:transparent;stroke:transparent}
 .mesa:focus-visible .marcacao{stroke:#fff;stroke-width:2;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 0 .5px #000) drop-shadow(0 0 .5px #000)}
+.sobe{position:absolute;display:flex;align-items:center;gap:6px;translate:-50% -100%;color:#FFE27A;text-shadow:2px 0 var(--contorno),-2px 0 var(--contorno),0 2px var(--contorno),0 -2px var(--contorno);pointer-events:none;animation:sobe 1.5s steps(24) forwards}
+@keyframes sobe{0%{transform:none}70%{opacity:1}100%{transform:translateY(-70px);opacity:0}}
 
-/* ---------- painel da mesa, amigos e diário ---------- */
-/* Na tela larga, o painel fica da altura do escritório e a lista de jobs rola dentro dele. */
-[data-painel]{display:flex;flex-direction:column}
-.jobs{flex:1 1 0;min-height:0;overflow-y:auto;display:grid;grid-auto-rows:max-content;align-content:start;gap:10px;margin:12px -10px -10px;padding:2px 10px 10px 12px}
-.jobs button{--c:var(--borda);width:100%;display:grid;grid-template-columns:45px 1fr auto;column-gap:12px;align-items:center;text-align:left;background:var(--caixa);padding:8px 10px;min-height:56px}
+/* ---------- HUD ---------- */
+.perfil,.placa,.atalhos,.ferramentas,.volta{position:absolute;z-index:2}
+.perfil{left:10px;top:10px;margin:0;display:flex;align-items:center;gap:20px;background:var(--hud);color:#fff;padding:8px 14px;--dentro-da-caixa:inset 0 2px #ffffff2e,0 6px #00000030}
+.perfil b{display:inline-block;color:#FFD35C;font-variant-numeric:tabular-nums}.perfil .peq{color:#D6E2F3;white-space:nowrap}.perfil .conta:last-child b{display:block}
+.conta{display:flex;align-items:center;gap:10px}
+.perfil .xp{width:200px}.perfil .xp>div{flex:1}.perfil .xp b{margin-right:4px}.perfil .barra{background:#0000004d}.perfil .barra i{background:linear-gradient(#FFF0A8 25%,#FFC93C 25% 75%,#E39A12 75%)}
+.placa{left:50%;top:10px;translate:-50% 0;background:#FFF6DF;color:#4A2A12;--c:#4A2A12;--dentro-da-caixa:inset 0 -4px #E8C88A,0 4px #00000030;padding:6px 18px 10px;text-align:center;max-width:min(320px,100vw - 720px);pointer-events:none}
+.placa h1{display:flex;align-items:center;justify-content:center;gap:8px}.placa .peq{line-height:1.3}
+.atalhos{left:12px;top:86px;display:grid;gap:12px}
+.atalho,.ferramenta{display:grid;place-items:center;background:linear-gradient(var(--botao1) 55%,var(--botao2) 55%);padding:0;--dentro-da-caixa:inset 0 -4px #0000001f,0 4px #00000030}
+.atalho{width:46px;height:46px}
+.ferramentas{left:50%;bottom:var(--borda-tela);translate:-50% 0;margin:0;display:flex;gap:10px;padding:8px 10px;background:var(--hud);--dentro-da-caixa:inset 0 2px #ffffff2e,0 4px #00000030}
+.ferramenta{position:relative;width:72px;height:62px;padding:5px 0 7px;align-content:space-between;font-size:13px;font-weight:700;line-height:1;color:var(--tinta)}
+.atalho:hover,.ferramenta:hover{filter:brightness(1.06)}.ferramenta:hover .icone,.atalho:hover .icone{translate:0 -2px}
+.ferramenta[aria-pressed=true]{--c:#FFC93C;background:linear-gradient(#FFF3C4 55%,#FFE08A 55%);color:#4A2A12;translate:0 -6px}
+.selo{position:absolute;right:-6px;top:-8px;min-width:20px;padding:3px 5px;font-size:13px;line-height:14px;background:#C62F2F;color:#fff;--c:#fff}
+.volta{left:12px;top:50%}
+.tabuleta{display:flex;align-items:center;gap:10px;padding:10px 14px 12px;font-weight:700;color:#fff;background:repeating-linear-gradient(#A5672F 0 10px,#8F5625 10px 12px);--c:#4A2A12;--dentro-da-caixa:inset 0 2px #ffffff40,inset 0 -4px #0000002b,0 4px #00000030;text-shadow:0 2px #4A2A12}
+.tabuleta:hover{filter:brightness(1.1)}
+
+/* ---------- amigos: uma gaveta na direita ---------- */
+.amigos{position:absolute;z-index:3;right:0;top:0;bottom:0;width:264px;transform:translateX(100%);transition:transform .2s steps(8);pointer-events:none}
+.com-amigos .amigos{transform:none}.amigos>*{pointer-events:auto}
+.aba{position:absolute;right:100%;top:50%;translate:0 -50%;display:grid;justify-items:center;gap:8px;padding:10px 8px;background:var(--barra);color:#fff;font-weight:700;--dentro-da-caixa:inset 2px 2px #ffffff40}
+.aba span{writing-mode:vertical-rl;font:400 20px/1 "Agencia Pixel",Verdana,sans-serif}
+.gaveta{position:absolute;left:8px;right:8px;top:50%;translate:0 -50%;max-height:calc(100% - 16px);margin:0;display:flex;flex-direction:column}
+.caixa>header{flex:none}
+.vizinhos{flex:1;overflow-y:auto;display:grid;align-content:start;gap:14px;margin:0 -8px -14px;padding:4px 8px 14px}
+.vizinhos button{--c:var(--borda);display:flex;align-items:center;gap:12px;text-align:left;background:var(--caixa);padding:6px 8px;line-height:1.25;font-weight:700;color:var(--link)}
+.vizinhos button .suave{font-weight:400}
+.vizinhos button:hover{--c:var(--on)}.vizinhos button[aria-pressed=true]{--c:var(--marca);background:var(--zebra)}
+.tem{position:relative;margin-left:auto;display:flex;gap:4px}.tem .icone{scale:.75}
+
+/* ---------- janelas ---------- */
+.janela{position:absolute;z-index:4;left:50%;top:50%;translate:-50% -50%;margin:0;width:min(440px,100% - 24px);max-height:calc(100% - 200px);display:flex;flex-direction:column;outline:0;user-select:text;-webkit-user-select:text}
+.janela[hidden]{display:none}
+.janela.perto{translate:none;width:320px}
+.corpo{overflow-y:auto;margin:-14px;padding:14px}
+.fechar{width:28px;height:28px;margin:2px;padding:0;background:#E2574C;color:#fff;font:700 18px/1 Arial,sans-serif;--c:#0000004d}.fechar:hover{filter:brightness(1.12)}
+.jobs{display:grid;gap:10px;margin:12px 0 0}
+.jobs button{--c:var(--borda);margin:0 2px;display:grid;grid-template-columns:45px 1fr auto;column-gap:12px;align-items:center;text-align:left;background:var(--caixa);padding:8px 10px;min-height:56px}
 .jobs .icone{grid-row:span 2}
 .jobs button:hover:not(:disabled),.jobs button:focus-visible{--c:var(--on);background:var(--zebra)}.jobs button:disabled{opacity:.6;cursor:default}.jobs button:disabled .icone{filter:grayscale(1)}
-.vizinhos{display:flex;gap:14px;overflow-x:auto;padding:4px 4px 6px;scroll-snap-type:x proximity;scroll-padding:4px}
-.vizinhos button{--c:var(--borda);flex:none;width:92px;background:var(--caixa);padding:10px 4px 8px;font-size:13px;line-height:1.25;scroll-snap-align:start;color:var(--link)}
-.vizinhos button:hover{--c:var(--on)}.vizinhos button[aria-pressed=true]{--c:var(--marca);background:var(--zebra)}
-.vizinhos .rosto{margin:0 auto 8px}
-@media(min-width:861px){.vizinhos button{width:114px;padding-top:14px}.vizinhos .rosto,.vizinhos .rosto img{width:72px;height:72px}}
 .diario li{font-size:14px;padding:7px 0;border-top:2px dotted var(--linha)}.diario li:first-child{border:0;padding-top:0}
 
 /* ---------- avisos: um balão de fala ---------- */
-.aviso{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:#fff;--c:#17233B;color:#1C2733;font-weight:700;padding:12px 18px;width:max-content;max-width:min(460px,100% - 24px);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;--dentro-da-caixa:0 6px #00000038}
+.aviso{position:absolute;left:50%;bottom:calc(var(--borda-tela) + 104px);translate:-50% 0;background:#fff;--c:#17233B;color:#1C2733;font-weight:700;padding:12px 18px;width:max-content;max-width:min(460px,100% - 24px);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;--dentro-da-caixa:0 6px #00000038}
 .aviso::after{content:"";position:absolute;left:50%;top:100%;width:12px;height:12px;margin-left:-6px;background:conic-gradient(#fff 0 0) 2px 0/8px 4px,conic-gradient(#fff 0 0) 4px 4px/4px 2px,conic-gradient(var(--c) 0 0) 0 0/12px 4px,conic-gradient(var(--c) 0 0) 2px 4px/8px 2px,conic-gradient(var(--c) 0 0) 4px 6px/4px 2px;background-repeat:no-repeat}
-.aviso[style]{bottom:auto}
 .aviso.vai{opacity:1;transform:none}
 
-@media(max-width:860px){.jogo{grid-template-columns:minmax(0,1fr)}.jobs{flex:none;overflow:visible}}
-@media(max-width:700px){main{padding:8px;gap:14px}.botao{min-height:46px}.placar{gap:12px 20px}}
-/* Dentro do graao, a margem é a da página de fora. */
-.dentro main{padding:0 0 8px}
-/* A barra de rolagem mudaria a largura, e com ela a altura que o jogo pede: sem barra, a medida fecha. */
-.dentro{scrollbar-width:none}.dentro::-webkit-scrollbar{display:none}
+/* ---------- telas menores ---------- */
+/* Sem espaço no meio, a placa vai para a direita; no celular, desce uma linha. */
+@media(max-width:960px){.placa{left:auto;right:12px;translate:none;max-width:min(320px,100vw - 390px)}}
+@media(max-width:700px){
+  .placa{left:50%;right:auto;top:84px;translate:-50% 0;max-width:min(320px,100vw - 140px);padding:3px 14px 7px}
+  .perfil{right:10px;justify-content:space-between;gap:12px;padding:6px 12px}.perfil .xp{flex:1;width:auto;max-width:230px}
+  .ferramentas{left:8px;right:8px;translate:none;gap:8px;padding:8px}.ferramenta{flex:1;width:auto}
+  /* As janelas abrem embaixo, em cima da barra de ferramentas, para a mesa continuar à vista. */
+  .janela{left:8px;right:8px;top:auto;bottom:calc(var(--borda-tela) + 92px);translate:none;width:auto;max-height:min(56%,100% - 190px)}
+  /* O que fica dos lados desce, para não cobrir o escritório. */
+  .aba{top:auto;bottom:calc(var(--borda-tela) + 104px);translate:none}.gaveta{top:auto;bottom:calc(var(--borda-tela) + 100px);translate:none;max-height:calc(100% - 190px)}
+  .volta{top:auto;bottom:calc(var(--borda-tela) + 104px)}
+  .botao{min-height:46px}
+}
+@media(max-width:374px){.ferramentas{gap:6px;padding:8px 7px}.ferramenta{font-size:12px;letter-spacing:-.4px}.perfil .xp .peq{display:none}}
+/* Tela baixa, como o celular deitado: a barra encolhe. */
+@media(max-height:480px){.ferramenta{height:44px;align-content:center}.ferramenta span:not(.oculto){display:none}.placa{display:none}.atalhos{grid-auto-flow:column;top:76px}.janela{max-height:calc(100% - 90px);top:8px;translate:-50% 0;bottom:auto}.janela.perto{translate:none}.volta{top:auto;bottom:var(--borda-tela)}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}

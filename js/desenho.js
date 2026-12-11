@@ -1,10 +1,12 @@
-// O escritório: monta a sala com os móveis, anima quem trabalha nela e cuida da tela no navegador.
+// A cena: monta o escritório no meio do bairro, anima o que se mexe e cuida da tela cheia no navegador.
 (function (root) {
-  const G = root.Agencia, { PESSOAS, EQUIPE } = root.Dados, P = root.Pixel, B = root.Bonecos, M = root.Moveis;
+  const G = root.Agencia, { PESSOAS, EQUIPE } = root.Dados, P = root.Pixel, B = root.Bonecos, M = root.Moveis, Mundo = root.Mundo;
   const { Tela, TOPO, ESQ, DIR, cor, tom, mistura, figura, cola } = P;
   const tempo = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + m % 60 + ' min' : ''}`; };
-  const L = 336, A = 252, OX = 153, OY = 76, W = 176, D = 144, H = 64; // a tela, a origem e o tamanho da sala
-  const ponto = (x, y, z = 0) => [OX + x - y, OY + (x + y) / 2 - z];
+  const W = 176, D = 144, H = 64; // o tamanho da sala
+  const L = 336, A = 252, MEDIDA = { l: L, a: A, ox: 153, oy: 76 }; // o menor quadro em que a sala cabe inteira
+  // Onde um ponto do mundo aparece. m: quem tem a origem (ox, oy), a Tela ou uma medida.
+  const ponto = (m, x, y, z = 0) => [m.ox + x - y, m.oy + (x + y) / 2 - z];
 
   /* ---------- o que muda a cada fase da agência ---------- */
   const quadroN = (T, x, z, l, h, moldura, arte) => { T.objeto(); T.caixa(x, 0, z, l, 1, h, moldura, { tex: (f, a, b) => f === ESQ && a > 0 && b > 0 && a < l - 1 && b < h - 1 ? arte(a - 1, h - 2 - b, l - 2, h - 2) : undefined }); };
@@ -114,10 +116,12 @@
 
   /* ---------- a sala ---------- */
   const LED = cor('#6C778C'); // a cor das luzinhas apagadas do servidor
-  function montaSala(dono, total, agora, noite) {
-    const n = faseDe(dono.xp), est = FASES[n], T = new Tela(L, A, OX, OY), [tipoP, corP] = est.piso, [tipoF, corF] = est.forro, piso = M.PISOS[tipoP], forro = M.FORROS[tipoF];
+  // A parte que só muda quando a agência muda de fase, o tema muda ou a janela muda de tamanho.
+  function montaBase(n, tema, medida = MEDIDA) {
+    const noite = tema === 'noite', est = FASES[n], T = new Tela(medida.l, medida.a, medida.ox, medida.oy), [tipoP, corP] = est.piso, [tipoF, corF] = est.forro, piso = M.PISOS[tipoP], forro = M.FORROS[tipoF];
     const naJanela = (a, z) => { for (const [x, y, l, h] of est.janelas) { const c = M.janela(a, z, x, y, l, h, noite, est.moldura); if (c !== undefined) return c; } };
     const rodape = (z, c) => z < 5 ? (z === 4 ? tom(est.rodape, 0.78) : cor(est.rodape)) : c;
+    Mundo.monta(T, n, tema);
     T.piso = T.objeto(1);
     T.caixa(-5, -5, -10, W + 5, D + 5, 10, est.base, {
       tex: (f, a, b) => f === TOPO ? (a < 5 || b < 5 ? cor(corP) : piso(corP, a - 5, b - 5)) : est.vidro ? (b === 9 ? tom(est.base, 1.7) : (a + b) % 30 < 7 ? tom(est.base, 1.35) : a % 30 === 29 ? tom(est.base, 0.75) : tom(est.base, b < 4 ? 1.12 : 1)) : b === 9 ? tom(corP, 0.92) : b > 6 ? tom(corP, 0.75) : undefined
@@ -131,6 +135,11 @@
     T.tapete(T.piso, 0, 0, W, 2.5, (a, b, c) => tom(c, 0.84)); T.tapete(T.piso, 0, 2.5, 2.5, D, (a, b, c) => tom(c, 0.84));
     est.moveis(T);
     M.caminha(T, ...CAMA_DO_CAO);
+    return T;
+  }
+  // Por cima dela, as mesas do jeito que estão agora.
+  function montaSala(base, dono, total, agora, noite) {
+    const T = base.copia(), est = FASES[faseDe(dono.xp)];
     for (let i = 0; i < total; i++) montaEstacao(T, i, dono.mesas[i], G.situacao(dono.mesas[i], agora), est);
     T.leds = []; T.px.forEach((c, k) => { if (c === LED && T.face[k] === ESQ) T.leds.push(k); });
     return T.fecha(noite);
@@ -140,36 +149,30 @@
   const escuras = new Map();
   const deNoite = f => { if (!escuras.has(f)) escuras.set(f, { ...f, px: f.px.map(c => c && (255 << 24 | Math.min(255, (c >> 16 & 255) * 0.95) << 16 | (c >> 8 & 255) * 0.76 << 8 | (c & 255) * 0.72) >>> 0) }); return escuras.get(f); };
   const BARRA = figura([' KKKKKKKKKKKKKKKKKKKKKKKKKK', ...Array(4).fill('KwwwwwwwwwwwwwwwwwwwwwwwwwwK'), ' KKKKKKKKKKKKKKKKKKKKKKKKKK'].map(x => x.trimEnd()), { K: cor(B.TINTA), w: cor('#FFFFFF') });
-  const NUVENS = [['......wwww', '...wwwwwwww..ww', '.wwwwwwwwwwwwwwww', 'wwwwwwwwwwwwwwwwwww', '.sssssssssssssssss'], ['....www', '.wwwwwwwww', 'wwwwwwwwwwww', '.ssssssssss']].map(n => [figura(n, { w: cor('#FFFFFF'), s: cor('#DDF0FF') }), figura(n, { w: cor('#3A4E80'), s: cor('#2E4070') })]);
-  function quadro(saida, T, dono, total, ativa, perto, agora, passo, noite) {
+  function quadro(saida, T, dono, total, acesas, perto, agora, passo, noite) {
     saida.set(T.pronta);
-    const vazio = k => T.grupo[k] === 0, luzDe = f => noite ? deNoite(f) : f;
-    // nuvens e estrelas atrás da sala
-    if (noite) for (let i = 0; i < 46; i++) { const k = Math.floor(P.sorte(i) * A) * L + Math.floor(P.sorte(i + 90) * L); if (vazio(k) && (passo + i * 3) % 23) saida[k] = cor(i % 5 ? '#B9C9F2' : '#FFFFFF'); }
-    for (const [i, [n, x, y, v]] of [[0, 8, 22, 0.16], [1, 268, 14, 0.1], [0, 286, 206, 0.12], [1, 30, 214, 0.08]].entries()) {
-      const f = NUVENS[n][noite ? 1 : 0], X = Math.floor((x + passo * v + i) % (L + 40)) - 20;
-      for (let b = 0; b < f.a; b++) for (let a = 0; a < f.l; a++) { const c = f.px[b * f.l + a], Xa = X + a, k = (y + b) * L + Xa; if (c && Xa >= 0 && Xa < L && vazio(k)) saida[k] = c; }
-    }
+    const luzDe = f => noite ? deNoite(f) : f;
+    Mundo.anima(saida, T, passo, luzDe);
     // a estação escolhida acende no piso
-    const acende = (i, c, forca) => T.varre(0, 60, L, A, (k, x, y) => {
+    const acende = (i, c, forca) => T.varre(T.ox - D, T.oy, T.ox + W, T.oy + (W + D) / 2, (k, x, y) => {
       if (T.grupo[k] !== T.piso || T.face[k] !== TOPO) return;
       const [ax, ay, l, p] = estacao(i).area, a = x - ax, b = y - ay; if (a < 0 || b < 0 || a >= l || b >= p) return;
       saida[k] = a < 2 || b < 2 || a >= l - 2 || b >= p - 2 ? cor(c) : mistura(T.pronta[k], c, forca);
     });
-    if (perto !== null && perto !== ativa && perto < total) acende(perto, '#FFFFFF', 0.25);
-    acende(ativa, '#FF6B1A', 0.26);
+    for (const i of acesas) acende(i, '#FF6B1A', 0.26);
+    if (perto !== null && perto < total) acende(perto, '#FFFFFF', 0.25);
     // luzinhas do servidor
     for (const k of T.leds) if (P.sorte(k + Math.floor(passo / 4)) < 0.32) saida[k] = cor(P.sorte(k * 3) < 0.7 ? '#5BF08A' : '#FFD23C');
     // cachorro
-    if (dono.cao && dono.cao.ate > agora) { const [x, y] = ponto(...CAMA_DO_CAO, 3), f = luzDe(B.cao(Math.floor(passo / 2) % 2)); cola(saida, T, f, Math.round(x - 11), Math.round(y - 17), y + 30); }
+    if (dono.cao && dono.cao.ate > agora) { const [x, y] = ponto(T, ...CAMA_DO_CAO, 3), f = luzDe(B.cao(Math.floor(passo / 2) % 2)); cola(saida, T, f, Math.round(x - 11), Math.round(y - 17), y + 30); }
     // gente
     const porCima = [];
     for (let i = 0; i < total; i++) {
-      const e = estacao(i), mesa = dono.mesas[i], [gx, gy] = e.gente, s = G.situacao(mesa, agora), [x, y] = ponto(gx, gy, 9), X = Math.round(x - 8), Y = Math.round(y - 24);
-      if (!mesa) { const [cx, cy] = ponto(e.area[0] + e.area[2] / 2, e.area[1] + e.area[3] / 2); porCima.push(['cadeado', cx, Math.round(cy) - 2, i]); continue; }
+      const e = estacao(i), mesa = dono.mesas[i], [gx, gy] = e.gente, s = G.situacao(mesa, agora), [x, y] = ponto(T, gx, gy, 9), X = Math.round(x - 8), Y = Math.round(y - 24);
+      if (!mesa) { const [cx, cy] = ponto(T, e.area[0] + e.area[2] / 2, e.area[1] + e.area[3] / 2); porCima.push(['cadeado', cx, Math.round(cy) - 2, i]); continue; }
       const digita = s.fase === 'fazendo' && !s.problema;
       const f = luzDe(B.pessoa(PESSOAS[EQUIPE[i]].rosto, e.frente ? 'frente' : 'costas', digita ? Math.floor(passo / 2 + i) % 2 : 0));
-      cola(saida, T, f, X, Y - (!digita && Math.floor(passo / 5 + i) % 4 === 0 ? 1 : 0), OY + (gx + gy) / 2);
+      cola(saida, T, f, X, Y - (!digita && Math.floor(passo / 5 + i) % 4 === 0 ? 1 : 0), T.oy + (gx + gy) / 2);
       if (s.fase === 'livre') porCima.push(['mais', x, Y, i]);
       else if (s.fase === 'pronto') porCima.push(['pronto', x, Y, i]);
       else if (s.problema) porCima.push([s.problema.tipo, x, Y, i]);
@@ -178,7 +181,7 @@
     for (const [tipo, x, y, i] of porCima.sort((a, b) => a[2] - b[2])) {
       if (typeof tipo === 'number') {
         const X = Math.round(x) - 14, Y = y - 8; cola(saida, T, BARRA, X, Y);
-        for (let b = 0; b < 4; b++) for (let a = 0; a < Math.round(26 * tipo); a++) { const k = (Y + 1 + b) * L + X + 1 + a; if (k >= 0 && k < saida.length) saida[k] = b === 0 ? cor('#8CC4FF') : b === 3 ? cor('#1B57A8') : cor('#3B8BEB'); }
+        for (let b = 0; b < 4; b++) for (let a = 0; a < Math.round(26 * tipo); a++) { const k = (Y + 1 + b) * T.l + X + 1 + a; if (k >= 0 && k < saida.length) saida[k] = b === 0 ? cor('#8CC4FF') : b === 3 ? cor('#1B57A8') : cor('#3B8BEB'); }
       } else cola(saida, T, B.balao(tipo), Math.round(x) - 8, y - 18 + (Math.floor(passo / 3 + i) % 2));
     }
   }
@@ -204,46 +207,68 @@
     return `<img class="icone" src="${imagem(f)}" width="45" height="36" alt="">`;
   };
 
+  // Figura ampliada, para virar a seta do mouse.
+  function seta(nome) {
+    const f = B.icone(nome), c = document.createElement('canvas'); c.width = f.l * 2; c.height = f.a * 2;
+    const x = c.getContext('2d'), i = new Image(); i.src = imagem(f);
+    return i.decode().then(() => { x.imageSmoothingEnabled = false; x.drawImage(i, 0, 0, c.width, c.height); return c.toDataURL(); });
+  }
+
   // Por cima da pintura, uma camada invisível com as mesas: é ela que recebe toque, teclado e leitor de tela.
-  function sala(dono, total, ativa, agora) {
-    const mesas = Array.from({ length: total }, (_, i) => {
-      const e = estacao(i), [x, y, l, p] = e.area, mesa = dono.mesas[i], s = G.situacao(mesa, agora), [gx, gy] = ponto(...e.gente, 9);
-      const rotulo = !mesa ? 'ainda não aberta' : s.fase === 'livre' ? 'livre' : G.job(mesa.job).nome + (s.fase === 'pronto' ? ', pronto' : `, ${s.etapa}, faltam ${tempo(s.falta)}${s.problema ? '. ' + G.PROBLEMAS[s.problema.tipo].nome : ''}`);
-      const chao = [ponto(x, y), ponto(x + l, y), ponto(x + l, y + p), ponto(x, y + p)].map(c => c.join()).join(' ');
-      return `<g class="mesa" role="button" tabindex="0" data-mesa="${i}" aria-pressed="${ativa === i}" aria-label="Mesa ${i + 1}, ${rotulo}"><rect x="${gx - 14}" y="${gy - 43}" width="${e.frente ? 44 : 50}" height="56"/><polygon class="marcacao" points="${chao}"/></g>`;
-    });
-    return `<div class="palco"><canvas width="${L}" height="${A}" aria-hidden="true"></canvas><svg viewBox="0 0 ${L} ${A}" role="group" aria-label="Escritório com ${total} mesas">${mesas.join('')}</svg></div>`;
+  function alvos(dono, total, aberta, agora) {
+    const m = cena.medida;
+    return Array.from({ length: total }, (_, i) => {
+      const e = estacao(i), [x, y, l, p] = e.area, mesa = dono.mesas[i], s = G.situacao(mesa, agora), [gx, gy] = ponto(m, ...e.gente, 9);
+      const rotulo = !mesa ? 'ainda não aberta' : s.fase === 'livre' ? 'livre' : G.job(mesa.job).nome + (s.fase === 'pronto' ? ', pronto' : `, faltam ${tempo(s.falta)}${s.problema ? '. ' + G.PROBLEMAS[s.problema.tipo].nome : ''}`);
+      const chao = [[x, y], [x + l, y], [x + l, y + p], [x, y + p]].map(c => ponto(m, ...c).join()).join(' ');
+      return `<g class="mesa" role="button" tabindex="0" data-mesa="${i}" aria-expanded="${aberta === i}" aria-label="Mesa ${i + 1}: ${rotulo}"><rect x="${gx - 14}" y="${gy - 43}" width="${e.frente ? 44 : 50}" height="56"/><polygon class="marcacao" points="${chao}"/></g>`;
+    }).join('');
   }
 
   let cena = null, passo = 0;
   const calmo = root.matchMedia?.('(prefers-reduced-motion: reduce)');
   function pinta() {
-    if (!cena?.canvas.isConnected) return;
-    const { canvas, dono, total, ativa, hora } = cena, agora = hora(), noite = document.documentElement.dataset.tema === 'noite';
-    const chave = [faseDe(dono.xp), noite, total, ...dono.mesas.map(m => { const s = G.situacao(m, agora); return (m.job || '') + s.fase + (s.problema?.tipo || ''); })].join('|');
-    if (pinta.chave !== chave) { pinta.chave = chave; pinta.tela = montaSala(dono, total, agora, noite); }
-    const ctx = canvas.getContext('2d'); cena.img ??= ctx.createImageData(L, A);
-    quadro(new Uint32Array(cena.img.data.buffer), pinta.tela, dono, total, ativa, cena.perto, agora, passo, noite);
+    if (!cena?.dono) return;
+    const { ctx, medida, dono, total, acesas, perto, hora } = cena, agora = hora(), tema = document.documentElement.dataset.tema, noite = tema === 'noite', fase = faseDe(dono.xp);
+    const base = [fase, tema, ...Object.values(medida)].join('|');
+    if (cena.chaveBase !== base) { cena.chaveBase = base; cena.base = montaBase(fase, tema, medida); cena.chave = ''; }
+    const chave = [total, ...dono.mesas.map(m => { const s = G.situacao(m, agora); return (m.job || '') + s.fase + (s.problema?.tipo || ''); })].join('|');
+    if (cena.chave !== chave) { cena.chave = chave; cena.tela = montaSala(cena.base, dono, total, agora, noite); }
+    quadro(new Uint32Array(cena.img.data.buffer), cena.tela, dono, total, acesas, perto, agora, passo, noite);
     ctx.putImageData(cena.img, 0, 0);
   }
-  // Cada ponto do desenho ocupa um número inteiro de pontos da tela sempre que couber sem sobrar muito espaço.
+  // A cena ocupa a janela toda. Cada ponto do desenho vale um número inteiro de pontos da tela, o maior em que a sala
+  // ainda cabe; se sobrar espaço demais, vale um número quebrado.
   function ajusta() {
-    const palco = cena?.canvas.parentNode, cabe = palco?.parentNode.clientWidth; if (!cabe) return;
-    const dpr = root.devicePixelRatio || 1, certo = Math.floor(cabe * dpr / L) * L / dpr;
-    palco.style.width = (certo >= cabe * 0.84 ? certo : cabe) + 'px';
+    const { raiz, canvas, svg } = cena, l = raiz.clientWidth, a = raiz.clientHeight, dpr = root.devicePixelRatio || 1; if (!l || !a) return false;
+    const cabe = Math.max(0.8, Math.min(l / (W + D + 12), (a - Math.min(110, a * 0.18)) / 226)), certo = Math.floor(cabe * dpr) / dpr, k = certo >= cabe * 0.66 ? certo : cabe;
+    const m = { l: Math.ceil(l / k), a: Math.ceil(a / k) }, pe = 76 / k; // pe: o que a barra de ferramentas cobre
+    m.ox = Math.round(m.l / 2 - (W - D) / 2 + 2); m.oy = Math.round((m.a - pe) / 2 - (W + D) / 4 + H / 2 - 2);
+    Object.assign(cena, { medida: m, escala: k, img: new ImageData(m.l, m.a) });
+    Object.assign(canvas, { width: m.l, height: m.a });
+    for (const el of [canvas, svg]) Object.assign(el.style, { width: m.l * k + 'px', height: m.a * k + 'px' });
+    svg.setAttribute('viewBox', `0 0 ${m.l} ${m.a}`);
+    return true;
   }
-  // ligar: depois que a tela entra na página. hora() devolve o relógio do jogo.
-  function ligar(raiz, dono, total, ativa, hora) {
+  // palco: uma vez, com o elemento da cena. aoApontar(mesa) avisa em que mesa o mouse ou o foco está.
+  function palco(raiz, hora, aoMudar, aoApontar) {
     const canvas = raiz.querySelector('canvas'), svg = raiz.querySelector('svg');
-    cena = { canvas, dono, total, ativa, hora, perto: null };
-    const aponta = e => { const m = e.target.closest?.('[data-mesa]'), n = m && e.type !== 'pointerleave' && e.type !== 'focusout' ? +m.dataset.mesa : null; if (cena.canvas === canvas && n !== cena.perto) { cena.perto = n; pinta(); } };
-    for (const tipo of ['pointerover', 'pointerleave', 'focusin', 'focusout']) svg.addEventListener(tipo, aponta);
-    ajusta(); pinta();
-  }
-  if (root.document) {
+    cena = { raiz, canvas, svg, hora, ctx: canvas.getContext('2d'), perto: null };
+    const aponta = e => { const m = e.target.closest?.('[data-mesa]'), n = m && e.type !== 'pointerleave' && e.type !== 'focusout' ? +m.dataset.mesa : null; if (n !== cena.perto) { cena.perto = n; aoApontar(n); pinta(); } };
+    for (const tipo of ['pointerover', 'pointerleave', 'focusin', 'focusout']) raiz.addEventListener(tipo, aponta); // no <svg> ele viraria uma parada do Tab
+    ajusta(); new ResizeObserver(() => { const { l, a } = cena.medida || {}; ajusta(); if (cena.medida.l !== l || cena.medida.a !== a) aoMudar(); }).observe(raiz);
     setInterval(() => { if (!document.hidden && !calmo.matches) { passo++; pinta(); } }, 170);
-    addEventListener('resize', ajusta);
   }
+  // aberta: a mesa com a janela aberta, ou null. acesas: as que ficam marcadas no piso.
+  function mostra(dono, total, aberta, acesas) {
+    Object.assign(cena, { dono, total, acesas });
+    const foco = document.activeElement?.closest?.('[data-mesa]')?.dataset.mesa;
+    cena.svg.innerHTML = alvos(dono, total, aberta, cena.hora());
+    if (foco !== undefined) cena.svg.querySelector(`[data-mesa="${foco}"]`)?.focus({ preventScroll: true });
+    pinta();
+  }
+  // O meio da mesa na janela, em pontos da página, para pôr janelas e números perto dela.
+  function ondeFica(i) { const [x, y] = ponto(cena.medida, ...estacao(i).gente, 20); return [x * cena.escala, y * cena.escala]; }
 
-  root.Desenho = { rosto, icone, balao, capa, sala, ligar, tempo, montaSala, quadro, L, A };
+  root.Desenho = { rosto, icone, balao, capa, seta, palco, mostra, ondeFica, tempo, montaBase, montaSala, quadro, L, A };
 })(globalThis);

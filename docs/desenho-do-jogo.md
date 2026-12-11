@@ -91,6 +91,8 @@ Jobs do lançamento (custo, peças e valor em verba):
 - **Desenho em pixel art isométrica na própria página**, sem motor de jogo de terceiros: um escritório com até 12 mesas não
   precisa de um. Por cima da pintura há uma camada invisível com as mesas, que continuam acessíveis por teclado e leitor de
   tela.
+- **Uma tela só, sem rolagem**, como no original: a cena ocupa a janela e o HUD fica por cima. A jogada também é a de lá:
+  ferramenta na mão e clique nas mesas.
 - **No feed:** só entrega de job de 24 h ou mais, nível novo e pedido de ajuda, uma notícia por dia por pessoa. O excesso de
   notícias do jogo cansava no Orkut. Quem não quer ver desliga no filtro.
 - **Limites:** 60 jogadas por minuto por pessoa.

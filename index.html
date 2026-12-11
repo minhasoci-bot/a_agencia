@@ -2,19 +2,29 @@
 <html lang="pt-BR" data-tema="classico">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>A agência</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/jogo.css">
 </head>
 <body>
-<main id="jogo"></main>
-<div class="aviso" role="status" aria-live="polite"></div>
+<main id="jogo">
+  <div class="placa" data-parte="placa"></div>
+  <div class="caixa perfil" data-parte="perfil"></div>
+  <nav class="atalhos" data-parte="atalhos" aria-label="Atalhos"></nav>
+  <div class="caixa ferramentas" data-parte="ferramentas" role="toolbar" aria-label="Ferramentas"></div>
+  <div class="cena"><canvas aria-hidden="true"></canvas><svg role="group" aria-label="Escritório"></svg></div>
+  <section class="caixa janela" data-parte="janela" role="dialog" aria-labelledby="titulo" tabindex="-1" hidden></section>
+  <div class="volta" data-parte="volta"></div>
+  <aside class="amigos" data-parte="amigos" aria-label="Amigos"></aside>
+  <div class="aviso" role="status" aria-live="polite"></div>
+</main>
 <script src="js/regras.js"></script>
 <script src="js/dados.js"></script>
 <script src="js/pixel.js"></script>
 <script src="js/bonecos.js"></script>
 <script src="js/moveis.js"></script>
+<script src="js/mundo.js"></script>
 <script src="js/desenho.js"></script>
 <script src="js/jogo.js"></script>
 </body>
