@@ -95,6 +95,195 @@
     { "id": "visitante", "nome": "Conhece o bairro: 10 visitas", "conta": "social.visit", "meta": 10, "creditos": 20 },
     { "id": "primeiro-recado", "nome": "Primeiro recado", "conta": "social.note", "meta": 1, "creditos": 5 }
   ],
+  "agencias": {
+    "fundar": {
+      "nivel": 20,
+      "reputacao": 500,
+      "capital": 5000,
+      "conquistas": 3,
+      "taxa": 1000,
+      "aporte": 2000
+    },
+    "nome": {
+      "min": 3,
+      "max": 40
+    },
+    "descricao": {
+      "max": 280
+    },
+    "tipos": [
+      {
+        "id": "design",
+        "nome": "Agência de Design",
+        "profissoes": [
+          "designer",
+          "video"
+        ]
+      },
+      {
+        "id": "social",
+        "nome": "Agência de Social Media",
+        "profissoes": [
+          "social",
+          "copy",
+          "designer"
+        ]
+      },
+      {
+        "id": "performance",
+        "nome": "Agência de Performance",
+        "profissoes": [
+          "trafego",
+          "copy",
+          "estrategia"
+        ]
+      },
+      {
+        "id": "digital",
+        "nome": "Agência Digital",
+        "profissoes": [
+          "dev",
+          "designer",
+          "trafego"
+        ]
+      },
+      {
+        "id": "full",
+        "nome": "Agência Full Service",
+        "profissoes": [
+          "designer",
+          "social",
+          "trafego",
+          "copy",
+          "video",
+          "dev",
+          "estrategia",
+          "atendimento"
+        ]
+      }
+    ],
+    "departamentos": {
+      "custo": 500,
+      "tipos": [
+        {
+          "id": "criacao",
+          "nome": "Direção criativa"
+        },
+        {
+          "id": "conteudo",
+          "nome": "Conteúdo"
+        },
+        {
+          "id": "performance",
+          "nome": "Performance"
+        },
+        {
+          "id": "tecnologia",
+          "nome": "Tecnologia"
+        },
+        {
+          "id": "atendimento",
+          "nome": "Atendimento"
+        },
+        {
+          "id": "operacoes",
+          "nome": "Operações"
+        },
+        {
+          "id": "estrategia",
+          "nome": "Estratégia"
+        },
+        {
+          "id": "producao",
+          "nome": "Produção"
+        }
+      ]
+    },
+    "cargos": [
+      {
+        "id": "ceo",
+        "nome": "CEO",
+        "grau": 7,
+        "permissoes": [
+          "agencia.editar",
+          "financeiro.ver",
+          "financeiro.depositar",
+          "departamentos.gerir",
+          "vagas.gerir",
+          "ofertas.enviar",
+          "membros.cargo",
+          "membros.desligar"
+        ]
+      },
+      {
+        "id": "diretor",
+        "nome": "Diretor",
+        "grau": 6,
+        "permissoes": [
+          "financeiro.ver",
+          "departamentos.gerir",
+          "vagas.gerir",
+          "ofertas.enviar",
+          "membros.cargo",
+          "membros.desligar"
+        ]
+      },
+      {
+        "id": "coordenador",
+        "nome": "Coordenador",
+        "grau": 5,
+        "permissoes": [
+          "vagas.gerir",
+          "ofertas.enviar"
+        ]
+      },
+      {
+        "id": "especialista",
+        "nome": "Especialista",
+        "grau": 4,
+        "permissoes": []
+      },
+      {
+        "id": "pleno",
+        "nome": "Pleno",
+        "grau": 3,
+        "permissoes": []
+      },
+      {
+        "id": "junior",
+        "nome": "Júnior",
+        "grau": 2,
+        "permissoes": []
+      },
+      {
+        "id": "estagiario",
+        "nome": "Estagiário",
+        "grau": 1,
+        "permissoes": []
+      }
+    ],
+    "salario": {
+      "maximo": 500
+    },
+    "vagas": {
+      "abertas": 5,
+      "dias": 14,
+      "mostrar": 30,
+      "titulo": 60
+    },
+    "ofertas": {
+      "dias": 3,
+      "porDia": 10
+    },
+    "candidaturas": {
+      "porDia": 10,
+      "mensagem": 200
+    },
+    "membros": {
+      "maximo": 40
+    },
+    "talentos": 30
+  },
   "limites": {
     "jogadasPorMinuto": 60,
     "itens": 60

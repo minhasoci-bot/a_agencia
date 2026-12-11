@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { abrir } from '../servidor/banco.mjs';
 import { criar } from '../servidor/jogo.mjs';
 import { assinarTokenGraao, criarServidorHttp } from '../servidor/http.mjs';
+import { lancar } from '../servidor/dominio/carteira.mjs';
 
 const pasta = fileURLToPath(new URL('..', import.meta.url));
 const cfg = JSON.parse(readFileSync(new URL('../config/jogo.json', import.meta.url), 'utf8'));
@@ -59,7 +60,17 @@ test('endpoints protegidos exigem autenticação e retornam erro estruturado', a
     ['POST', '/api/v1/game/social/visit'],
     ['POST', '/api/v1/game/social/notes'],
     ['POST', '/api/v1/game/profile/profession'],
-    ['POST', '/api/v1/game/tasks/accept']
+    ['POST', '/api/v1/game/tasks/accept'],
+    ['GET', '/api/v1/game/agency'],
+    ['GET', '/api/v1/game/jobs'],
+    ['GET', '/api/v1/game/agency/talents'],
+    ['POST', '/api/v1/game/agency/found'],
+    ['POST', '/api/v1/game/agency/offers'],
+    ['POST', '/api/v1/game/agency/offers/x/respond'],
+    ['POST', '/api/v1/game/agency/members/x/update'],
+    ['POST', '/api/v1/game/agency/jobs/x/apply'],
+    ['POST', '/api/v1/game/agency/leave'],
+    ['POST', '/api/v1/game/profile/recruitment']
   ]) {
     const r = await req(s.base, path, { metodo, body: metodo === 'POST' ? {} : undefined });
     assert.equal(r.status, 401, path);
@@ -218,4 +229,52 @@ test('social via HTTP: visitar, deixar recado, ler avisos, rankings e escritóri
   await req(s.base, '/api/v1/game/profile/privacy', { metodo: 'POST', cookie: ana.cookie, body: { visivel: false } });
   assert.equal((await req(s.base, `/api/v1/game/offices/${anaId}/notes`, { cookie: bia.cookie })).status, 404);
   assert.equal((await req(s.base, '/api/v1/game/social/visit', { metodo: 'POST', cookie: bia.cookie, body: { vizinho: anaId } })).status, 404);
+});
+
+test('agência via HTTP: fundar, vaga, candidatura, proposta, aceite e o painel por cargo', async t => {
+  const config = { ...cfg, conquistas: [], agencias: { ...cfg.agencias, fundar: { ...cfg.agencias.fundar, nivel: 1, reputacao: 0, conquistas: 0 } } };
+  const s = await sobe({ config });
+  t.after(() => s.fechar());
+  const entra = async (conta, nome, profissao) => {
+    const { cookie } = await req(s.base, '/api/v1/game/auth/local', { metodo: 'POST', body: { conta, nome } });
+    await req(s.base, '/api/v1/game/profile/profession', { metodo: 'POST', cookie, body: { profissao } });
+    return { cookie, id: s.banco.prepare('select id from game_profiles where display_name_snapshot = ?').get(nome).id };
+  };
+  const ana = await entra('ana', 'Ana', 'designer'), bia = await entra('bia', 'Bia', 'designer');
+  lancar({ banco: s.banco, id: ana.id, agora: Date.now() }, 5000, 'test.adjustment', 'Ajuste de teste');
+
+  const semTermos = await req(s.base, '/api/v1/game/agency/found', { metodo: 'POST', cookie: ana.cookie, body: { nome: 'Estúdio Ana', tipo: 'design' } });
+  assert.equal(semTermos.status, 400); assert.equal(semTermos.json.error.code, 'TERMOS');
+  const funda = await req(s.base, '/api/v1/game/agency/found', { metodo: 'POST', cookie: ana.cookie, body: { nome: 'Estúdio Ana', tipo: 'design', aceitoTermos: true } });
+  assert.equal(funda.status, 200); assert.equal(funda.json.estado.agencia.caixa, config.agencias.fundar.aporte);
+
+  const vaga = await req(s.base, '/api/v1/game/agency/jobs', { metodo: 'POST', cookie: ana.cookie, body: { titulo: 'Designer júnior', profissao: 'designer', cargo: 'junior', salario: 30 } });
+  assert.equal(vaga.status, 200);
+  const vagas = await req(s.base, '/api/v1/game/jobs', { cookie: bia.cookie });
+  assert.equal(vagas.json.vagas[0].titulo, 'Designer júnior');
+  assert.equal((await req(s.base, `/api/v1/game/agency/jobs/${vaga.json.resultado.id}/apply`, { metodo: 'POST', cookie: bia.cookie, body: { mensagem: 'oi' } })).status, 200);
+
+  const talentos = await req(s.base, '/api/v1/game/agency/talents?profissao=designer', { cookie: ana.cookie });
+  assert.deepEqual(talentos.json.talentos.map(x => x.nome), ['Bia']);
+  assert.equal((await req(s.base, '/api/v1/game/agency/talents', { cookie: bia.cookie })).status, 404);
+
+  const oferta = await req(s.base, '/api/v1/game/agency/offers', { metodo: 'POST', cookie: ana.cookie, body: { jogador: bia.id, cargo: 'junior', salario: 30, vaga: vaga.json.resultado.id } });
+  assert.equal(oferta.status, 200);
+  const outro = await req(s.base, `/api/v1/game/agency/offers/${oferta.json.resultado.id}/respond`, { metodo: 'POST', cookie: ana.cookie, body: { aceitar: true } });
+  assert.equal(outro.status, 404);
+  const aceita = await req(s.base, `/api/v1/game/agency/offers/${oferta.json.resultado.id}/respond`, { metodo: 'POST', cookie: bia.cookie, body: { aceitar: true } });
+  assert.equal(aceita.status, 200); assert.equal(aceita.json.estado.agencia.nome, 'Estúdio Ana');
+
+  const painelBia = (await req(s.base, '/api/v1/game/agency', { cookie: bia.cookie })).json.agencia;
+  assert.equal(painelBia.cargo, 'junior'); assert.equal(painelBia.caixa, undefined); assert.equal(painelBia.candidaturas, undefined);
+  const painelAna = (await req(s.base, '/api/v1/game/agency', { cookie: ana.cookie })).json.agencia;
+  assert.equal(painelAna.membros.length, 2); assert.equal(painelAna.folha, 30);
+
+  const membro = painelAna.membros.find(m => m.nome === 'Bia').id;
+  const promove = await req(s.base, `/api/v1/game/agency/members/${membro}/update`, { metodo: 'POST', cookie: ana.cookie, body: { cargo: 'pleno', salario: 40 } });
+  assert.equal(promove.status, 200);
+  const semPermissao = await req(s.base, `/api/v1/game/agency/members/${membro}/remove`, { metodo: 'POST', cookie: bia.cookie, body: {} });
+  assert.equal(semPermissao.status, 403);
+  assert.equal((await req(s.base, '/api/v1/game/agency/leave', { metodo: 'POST', cookie: bia.cookie, body: {} })).status, 200);
+  assert.equal((await req(s.base, '/api/v1/game/agency', { cookie: bia.cookie })).json.agencia, null);
 });

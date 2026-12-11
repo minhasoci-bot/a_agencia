@@ -155,3 +155,28 @@ textarea.campo{resize:vertical;min-height:72px;display:block}
 /* Tela baixa, como o celular deitado: a barra encolhe. */
 @media(max-height:480px){.ferramenta{height:44px;align-content:center}.ferramenta span:not(.oculto){display:none}.placa{display:none}.atalhos{grid-auto-flow:column;top:76px}.janela{max-height:calc(100% - 90px);top:8px;translate:-50% 0;bottom:auto}.janela.perto{translate:none}.volta{top:auto;bottom:var(--borda-tela)}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
+
+/* ---------- agência ---------- */
+.janela h3.grupo{margin:14px 0 6px;font:400 16px/1.2 "Agencia Pixel",Verdana,sans-serif;color:var(--suave)}
+.janela h3.grupo:first-of-type{margin-top:4px}
+.requisitos{display:grid;gap:6px;margin:10px 0}
+.requisitos li{display:flex;gap:8px;align-items:center}
+.requisitos li:not(.feita){color:var(--suave)}
+.requisitos .marca{flex:none;width:20px;height:20px;display:grid;place-items:center;font-weight:700;color:#fff;box-shadow:inset 0 0 0 2px var(--borda)}
+.requisitos .feita .marca{background:#2E8B3E;box-shadow:inset 0 0 0 2px var(--contorno)}
+.marcar{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;cursor:pointer}
+.marcar input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--barra)}
+select.campo{appearance:auto}
+.linha-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.linha-form .campo{flex:1 1 140px;width:auto;margin:4px 0}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.meio{align-self:center}
+.equipe .membro{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;align-items:baseline}
+.equipe .membro>span:first-child{overflow-wrap:anywhere;flex:1 1 180px}
+.equipe .acoes{display:flex;gap:10px;flex:none;font-size:13px}
+.equipe .editor{flex:1 1 100%;padding:8px 0 2px}
+.tag.alerta{background:#C62F2F;color:#fff;box-shadow:0 0 0 1px #7A1414}
+details.card summary{cursor:pointer;list-style:none}
+details.card summary::before{content:"+ ";font-weight:700}
+details.card[open] summary::before{content:"− "}
+@media (max-width:420px){.dois{grid-template-columns:1fr}}

@@ -182,6 +182,30 @@ export function criarServidorHttp({
     if (caminho === '/api/v1/game/profile/privacy') return { cmd: 'privacidade', map: b => ({ visivel: b.visivel }) };
     if (caminho === '/api/v1/game/notifications/read') return { cmd: 'lerAvisos', map: () => ({}) };
     if (caminho === '/api/v1/game/dev/advance') return { cmd: 'avancar', map: () => ({}) };
+    if (caminho === '/api/v1/game/profile/recruitment') return { cmd: 'recrutamento', map: b => ({ aberto: b.aberto }) };
+    if (caminho === '/api/v1/game/agency/found') return { cmd: 'fundarAgencia', map: b => ({ nome: b.nome, tipo: b.tipo, descricao: b.descricao ?? '', aceitoTermos: b.aceitoTermos }) };
+    if (caminho === '/api/v1/game/agency/update') return { cmd: 'editarAgencia', map: b => ({ descricao: b.descricao }) };
+    if (caminho === '/api/v1/game/agency/deposit') return { cmd: 'depositar', map: b => ({ valor: b.valor }) };
+    if (caminho === '/api/v1/game/agency/departments') return { cmd: 'criarDepartamento', map: b => ({ tipo: b.tipo }) };
+    if (caminho === '/api/v1/game/agency/jobs') return { cmd: 'publicarVaga', map: b => ({ titulo: b.titulo, profissao: b.profissao, cargo: b.cargo, salario: b.salario, nivelMinimo: b.nivelMinimo ?? 1 }) };
+    if (caminho === '/api/v1/game/agency/offers') return { cmd: 'enviarOferta', map: b => ({ jogador: b.jogador, cargo: b.cargo, salario: b.salario, vaga: b.vaga ?? null }) };
+    if (caminho === '/api/v1/game/agency/leave') return { cmd: 'sairDaAgencia', map: () => ({}) };
+    if (caminho === '/api/v1/game/agency/close') return { cmd: 'fecharAgencia', map: () => ({}) };
+
+    // /agency/<coisa>/<id>/<ação>
+    const mAgencia = caminho.match(/^\/api\/v1\/game\/agency\/(jobs|applications|offers|members)\/([^/]+)\/(close|apply|reject|cancel|respond|update|remove)$/);
+    if (mAgencia) {
+      const [, coisa, id, acao] = mAgencia, rotas = {
+        'jobs/close': ['fecharVaga', () => ({ id })],
+        'jobs/apply': ['candidatar', b => ({ vaga: id, mensagem: b.mensagem ?? '' })],
+        'applications/reject': ['recusarCandidatura', () => ({ id })],
+        'offers/cancel': ['cancelarOferta', () => ({ id })],
+        'offers/respond': ['responderOferta', b => ({ id, aceitar: b.aceitar })],
+        'members/update': ['mudarCargo', b => ({ membro: id, cargo: b.cargo, departamento: b.departamento, salario: b.salario })],
+        'members/remove': ['desligar', () => ({ membro: id })]
+      }, r = rotas[coisa + '/' + acao];
+      return r ? { cmd: r[0], map: r[1] } : null;
+    }
 
     const mRecado = caminho.match(/^\/api\/v1\/game\/social\/notes\/([^/]+)\/remove$/);
     if (mRecado) { const id = mRecado[1]; return { cmd: 'apagarRecado', map: () => ({ id }) }; }
@@ -293,6 +317,19 @@ export function criarServidorHttp({
         if (mNotas) {
           finalizar(200);
           return enviarJson(res, 200, { recados: jogo.recados(sessao.playerId, mNotas[1]) }, requestId);
+        }
+        if (metodo === 'GET' && caminho === '/api/v1/game/agency') {
+          finalizar(200);
+          return enviarJson(res, 200, { agencia: jogo.estado(sessao.playerId).agencia }, requestId);
+        }
+        if (metodo === 'GET' && caminho === '/api/v1/game/jobs') {
+          finalizar(200);
+          return enviarJson(res, 200, jogo.estado(sessao.playerId).trabalho, requestId);
+        }
+        if (metodo === 'GET' && caminho === '/api/v1/game/agency/talents') {
+          const q = new URL(req.url, 'http://local').searchParams;
+          finalizar(200);
+          return enviarJson(res, 200, { talentos: jogo.talentos(sessao.playerId, { profissao: q.get('profissao') || null }) }, requestId);
         }
         if (metodo === 'GET' && caminho === '/api/v1/game/profile') {
           finalizar(200);

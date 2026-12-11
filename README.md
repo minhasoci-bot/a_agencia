@@ -117,6 +117,31 @@ Em outra página qualquer, use `js/incorporar.js`, como em `exemplo-iframe.html`
 - **Fica para depois:** indicações (precisam de uma ação validada no graao, como contrato concluído) e integrar recados e
   círculos com os do graao, quando o graao oferecer a API.
 
+### Fase 3 — Agências
+
+- **Fundar:** pede nível, reputação, créditos guardados e conquistas (`agencias.fundar`) e não estar em outra agência.
+  A janela mostra o que falta. Custa a taxa e põe o aporte no caixa. Uma agência ativa por dono; nome limpo e único.
+- **Caixa separado:** cada agência tem a própria carteira no livro-razão (`owner_type = 'agency'`). Créditos só passam de
+  uma carteira para outra (`transferir`), nunca aparecem nem somem. O dono deposita; ninguém saca. Fechar a agência
+  vazia devolve o caixa a quem fundou.
+- **Cargos e permissões:** `agencias.cargos` (CEO, Diretor, Coordenador, Especialista, Pleno, Júnior, Estagiário), iguais
+  para todas as agências. Cada cargo tem permissões (financeiro, departamentos, vagas, propostas, cargos, desligar), e só
+  se mexe em quem está abaixo. O painel só manda o que o cargo pode ver (o caixa e o salário dos outros, por exemplo).
+- **Ninguém entra sem aceitar:** vagas abertas (com limite), candidaturas, propostas com prazo (`agencias.ofertas.dias`)
+  e o aceite de quem recebe. Quem não quer ser procurado desliga "Receber propostas" (só recebe proposta da vaga a que se
+  candidatou). Bloqueio vale aqui também.
+- **Salários:** por dia, pagos do caixa sempre que alguém da agência abre o jogo ou joga, inclusive os dias em que todos
+  estiveram fora. Sem caixa, o salário fica atrasado (nunca negativo), todos são avisados e ele sai quando entra dinheiro.
+- **Saída:** sair ou ser desligado não tira o que foi ganho. Quem fundou só fecha a agência vazia.
+- **Migração `003-agencias.sql`:** refaz `game_wallets` para aceitar carteiras de agência, com os mesmos saldos. As
+  migrações rodam com as chaves estrangeiras desligadas e conferem tudo (`foreign_key_check`) antes de gravar.
+- **API nova:** `GET agency`, `jobs`, `agency/talents?profissao=`; `POST agency/found`, `agency/update`,
+  `agency/deposit`, `agency/departments`, `agency/jobs`, `agency/jobs/:id/close`, `agency/jobs/:id/apply`,
+  `agency/applications/:id/reject`, `agency/offers`, `agency/offers/:id/cancel`, `agency/offers/:id/respond`,
+  `agency/members/:id/update`, `agency/members/:id/remove`, `agency/leave`, `agency/close`, `profile/recruitment`.
+- **Fica para depois:** nível e reputação da agência sobem com os contratos coletivos (Fase 4); transferir a agência para
+  outra pessoa; o escritório da agência no mapa.
+
 ### Próximas fases (Documento Mestre)
 
-Fundação e gestão de agências e recrutamento (Fase 3), contratos coletivos (Fase 4) e eventos e temporadas (Fase 5).
+Contratos coletivos (Fase 4) e eventos e temporadas (Fase 5).

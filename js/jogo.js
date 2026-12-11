@@ -8,7 +8,7 @@
   const novaChave = () => (root.crypto?.randomUUID ? root.crypto.randomUUID() : Math.random().toString(36).slice(2) + '-' + Date.now());
   const horaFmt = ms => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
-  const S = { carregando: true, erro: null, semSessao: false, local: true, cfg: null, estado: null, delta: 0, ranking: null };
+  const S = { carregando: true, erro: null, semSessao: false, local: true, cfg: null, estado: null, delta: 0, ranking: null, talentos: null };
   const E = {
     mesa: 0,
     visita: null,
@@ -27,7 +27,8 @@
     textoRecado: '',
     recadosVisita: [],
     abaRanking: 'reputacao',
-    denuncia: null
+    denuncia: null,
+    ag: { aba: null }
   };
 
   const agora = () => Date.now() + S.delta;
@@ -293,6 +294,7 @@
       atalho('nivel', 'data-abrir="carreira"', 'Profissão e habilidades') +
       atalhoAvisos() +
       atalho('trofeu', 'data-abrir-ranking', 'Rankings') +
+      (eu().profissao ? atalhoAgencia() : '') +
       (cafeteira ? atalho('cafe', `data-jogar-cafe="${cafeteira.id}"`, 'Passar café (+15 energia)') : '') +
       (S.local ? atalho('relogio', 'data-jogar="avancar"', 'Avançar 1 hora (modo local)') : '') +
       (document.fullscreenEnabled || E.telaFora ? atalho('tela', 'data-tela', 'Tela cheia') : '')
@@ -582,6 +584,212 @@
     `;
   }
 
+  /* ---------- agência ---------- */
+  const AG = () => cfg().agencias;
+  const cargoDe = id => AG().cargos.find(c => c.id === id);
+  const tipoDe = id => AG().tipos.find(t => t.id === id);
+  const profDe = id => cfg().profissoes.find(p => p.id === id);
+  const diaFmt = ms => new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const pode = p => !!S.estado.agencia?.permissoes.includes(p);
+  // Só se dá cargo abaixo do próprio.
+  const cargosAbaixo = () => { const g = cargoDe(S.estado.agencia.cargo).grau; return AG().cargos.filter(c => c.grau < g); };
+  // O que a pessoa digitou nos formulários da agência fica em E.ag, para a tela poder se repintar sem perder nada.
+  const campo = (chave, padrao = '') => E.ag[chave] ?? padrao;
+  const limparAg = (...chaves) => chaves.forEach(k => delete E.ag[k]);
+  const inteiro = v => (/^\d+$/.test(String(v).trim()) ? Number(v) : NaN);
+  const opcoes = (lista, atual) => lista.map(([v, n]) => `<option value="${esc(v)}" ${String(v) === String(atual) ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  const rotulo = (para, texto) => `<label class="peq" for="${para}">${texto}</label>`;
+  const STATUS_CANDIDATURA = { pending: 'Esperando resposta', offered: 'Virou proposta', rejected: 'Não seguiu', withdrawn: 'Retirada' };
+
+  async function carregarTalentos() {
+    if (!pode('ofertas.enviar')) return;
+    const profissao = campo('filtroTalentos');
+    try { S.talentos = { profissao, lista: (await chamarApi('GET', '/api/v1/game/agency/talents' + (profissao ? '?profissao=' + encodeURIComponent(profissao) : ''))).talentos }; }
+    catch (err) { S.talentos = { profissao, erro: err.mensagem || 'Não foi possível carregar os talentos.' }; }
+    if (E.janela === 'agencia') pintar();
+  }
+
+  function atalhoAgencia() {
+    const n = S.estado.trabalho.ofertas.length + (S.estado.agencia?.candidaturas?.length || 0);
+    const rot = `Agência${n ? `: ${n} ${n > 1 ? 'novidades' : 'novidade'}` : ''}`;
+    return `<button class="atalho" data-abrir-agencia aria-label="${rot}" title="Agência, vagas e propostas">${icone('predio')}${n ? `<b class="selo" aria-hidden="true">${n > 9 ? '9+' : n}</b>` : ''}</button>`;
+  }
+
+  function abasAgencia() {
+    const a = S.estado.agencia, n = S.estado.trabalho.ofertas.length, mercado = ['mercado', `Vagas e propostas${n ? ` (${n})` : ''}`];
+    const lista = a
+      ? [['equipe', 'Equipe'], ...(pode('vagas.gerir') || pode('ofertas.enviar') ? [['recrutar', `Recrutar${a.candidaturas?.length ? ` (${a.candidaturas.length})` : ''}`]] : []), ...(pode('financeiro.ver') ? [['caixa', 'Caixa']] : []), mercado]
+      : [mercado, ['fundar', 'Fundar agência']];
+    if (!lista.some(([id]) => id === E.ag.aba)) E.ag.aba = lista[0][0];
+    return `<div class="abas" role="tablist">${lista.map(([id, nome]) => `<button class="aba-janela" role="tab" aria-selected="${E.ag.aba === id}" data-aba-agencia="${id}">${esc(nome)}</button>`).join('')}</div>`;
+  }
+
+  function conteudoAgencia() {
+    const abas = abasAgencia();
+    return abas + ({ mercado: agMercado, fundar: agFundar, equipe: agEquipe, recrutar: agRecrutar, caixa: agCaixa }[E.ag.aba])();
+  }
+
+  // Quem procura trabalho: propostas recebidas, vagas abertas, candidaturas e se recebe propostas.
+  function agMercado() {
+    const t = S.estado.trabalho, a = S.estado.agencia, p = eu(), nv = G.nivelDe(cfg(), p.xp);
+    const ofertas = t.ofertas.length ? `<h3 class="grupo">Propostas para você</h3><div class="lista-cards">${t.ofertas.map(o => `<div class="card">
+        <div class="card-topo"><strong>${esc(o.agencia)}</strong><span class="tag">${esc(tipoDe(o.tipo)?.nome || '')}</span></div>
+        <p class="peq">${esc(cargoDe(o.cargo)?.nome)} · <b>${num(o.salario)}</b> créditos por dia · vale até ${diaFmt(o.expira)}</p>
+        ${a ? '<p class="peq suave">Para aceitar, saia antes da sua agência.</p>' : ''}
+        <div class="botoes"><button class="botao chama" data-responder-oferta="${esc(o.id)}" data-resposta="sim" ${a ? 'disabled' : ''}>Aceitar</button><button class="botao" data-responder-oferta="${esc(o.id)}" data-resposta="nao">Recusar</button></div>
+      </div>`).join('')}</div>` : '';
+    const vagas = t.vagas.filter(v => !v.minha);
+    const lista = vagas.length ? `<div class="lista-cards">${vagas.map(v => {
+      const porque = v.jaCandidatei ? 'Você já se candidatou.' : v.profissao !== p.profissao ? `Vaga para ${profDe(v.profissao)?.nome}.` : nv < v.nivelMinimo ? `Pede nível ${v.nivelMinimo}.` : '';
+      return `<div class="card">
+        <div class="card-topo"><strong>${esc(v.titulo)}</strong><span class="tag">${num(v.salario)} créd./dia</span></div>
+        <p class="peq">${esc(v.agencia)} · ${esc(cargoDe(v.cargo)?.nome)} · ${esc(profDe(v.profissao)?.nome)}${v.nivelMinimo > 1 ? ` · nível ${v.nivelMinimo} ou mais` : ''}</p>
+        <div class="botoes"><button class="botao" data-candidatar="${esc(v.id)}" ${porque ? 'disabled' : ''}>Candidatar-se</button>${porque ? `<span class="peq suave meio">${esc(porque)}</span>` : ''}</div>
+      </div>`;
+    }).join('')}</div>` : '<p class="suave">Nenhuma vaga aberta agora. Volte mais tarde.</p>';
+    const minhas = t.candidaturas.length ? `<h3 class="grupo">Suas candidaturas</h3><ul class="diario">${t.candidaturas.map(c => `<li class="recado"><span>${esc(c.titulo)} <span class="peq suave">· ${esc(c.agencia)}</span></span><span class="peq suave">${STATUS_CANDIDATURA[c.status] || ''}</span></li>`).join('')}</ul>` : '';
+    return `${ofertas}
+      <h3 class="grupo">Vagas abertas</h3>${lista}${minhas}
+      <div class="card nota">
+        <div class="card-topo"><strong>Receber propostas</strong><span class="tag">${t.recebePropostas ? 'Sim' : 'Não'}</span></div>
+        <p class="peq suave">${t.recebePropostas ? 'Agências podem achar você e mandar propostas. Nada muda sem você aceitar.' : 'Agências não mandam propostas, a não ser para vagas a que você se candidatar.'}</p>
+        <div><button class="botao" data-recrutamento="${t.recebePropostas ? 'fechar' : 'abrir'}">${t.recebePropostas ? 'Parar de receber' : 'Voltar a receber'}</button></div>
+      </div>`;
+  }
+
+  function agFundar() {
+    const r = S.estado.trabalho.requisitos, f = AG().fundar;
+    const item = (x, texto) => `<li class="${x.ok ? 'feita' : ''}"><span class="marca" aria-hidden="true">${x.ok ? '✓' : ''}</span><span>${texto}${x.tem !== undefined && !x.ok ? ` <span class="peq suave">(você tem ${num(x.tem)})</span>` : ''}</span><span class="oculto">${x.ok ? 'cumprido' : 'falta'}</span></li>`;
+    const tipo = campo('tipo', AG().tipos[0].id);
+    return `
+      <p class="peq suave">Fundar uma agência custa <b>${num(f.taxa)}</b> créditos e põe <b>${num(f.aporte)}</b> no caixa dela. O caixa paga salários e departamentos; ninguém saca dele. Se você fechar a agência vazia, o que sobrar no caixa volta para você.</p>
+      <ul class="requisitos">
+        ${item(r.nivel, `Nível ${r.nivel.precisa}`)}${item(r.reputacao, `${num(r.reputacao.precisa)} de reputação`)}
+        ${item(r.capital, `${num(r.capital.precisa)} créditos guardados`)}${item(r.conquistas, `${r.conquistas.precisa} conquistas`)}
+        ${item(r.semAgencia, 'Não estar em outra agência')}
+      </ul>
+      ${r.ok ? '' : '<p class="peq suave">Quando tudo estiver marcado, você pode fundar.</p>'}
+      ${rotulo('ag-nome', 'Nome da agência')}<input id="ag-nome" class="campo" type="text" data-ag="nome" maxlength="${AG().nome.max}" value="${esc(campo('nome'))}">
+      ${rotulo('ag-tipo', 'Tipo')}<select id="ag-tipo" class="campo" data-ag="tipo">${opcoes(AG().tipos.map(t => [t.id, t.nome]), tipo)}</select>
+      <p class="peq suave">Profissões típicas: ${esc(tipoDe(tipo).profissoes.map(id => profDe(id)?.nome).join(', '))}.</p>
+      ${rotulo('ag-descricao', 'Descrição (opcional)')}<textarea id="ag-descricao" class="campo" data-ag="descricao" rows="2" maxlength="${AG().descricao.max}">${esc(campo('descricao'))}</textarea>
+      <label class="marcar"><input type="checkbox" data-ag="termos" ${E.ag.termos ? 'checked' : ''}> <span class="peq">Entendo que ninguém entra sem aceitar, que os salários saem do caixa e que quem sai leva o que ganhou.</span></label>
+      <div class="botoes"><button class="botao chama" data-fundar ${r.ok && E.ag.termos ? '' : 'disabled'}>Fundar por ${num(f.taxa + f.aporte)} créditos</button></div>`;
+  }
+
+  function agEquipe() {
+    const a = S.estado.agencia, meuGrau = cargoDe(a.cargo).grau, deps = new Map(a.departamentos.map(d => [d.id, d.nome]));
+    const souDono = a.membros.find(m => m.eu)?.dono;
+    const membro = m => {
+      const abaixo = !m.eu && cargoDe(m.cargo).grau < meuGrau, editando = abaixo && E.ag.editando === m.id, confirma = E.ag.confirmar === 'desligar:' + m.id;
+      const botoes = [
+        abaixo && pode('membros.cargo') && !editando ? `<button class="link" data-editar-membro="${esc(m.id)}">Mudar cargo</button>` : '',
+        abaixo && pode('membros.desligar') ? (confirma ? `<button class="link" data-desligar="${esc(m.id)}">Confirmar desligamento</button><button class="link" data-confirmar="">Cancelar</button>` : `<button class="link" data-confirmar="desligar:${esc(m.id)}">Desligar</button>`) : ''
+      ].join('');
+      const editor = editando ? `<div class="editor">
+          ${rotulo('ag-cargo-m', 'Cargo')}<select id="ag-cargo-m" class="campo" data-ag="cargoMembro">${opcoes(cargosAbaixo().map(c => [c.id, c.nome]), campo('cargoMembro', m.cargo))}</select>
+          ${rotulo('ag-salario-m', `Salário por dia (0 a ${num(AG().salario.maximo)})`)}<input id="ag-salario-m" class="campo" type="number" min="0" max="${AG().salario.maximo}" data-ag="salarioMembro" value="${esc(campo('salarioMembro', m.salario ?? 0))}">
+          ${a.departamentos.length ? `${rotulo('ag-dep-m', 'Departamento')}<select id="ag-dep-m" class="campo" data-ag="depMembro">${opcoes([['', 'Nenhum'], ...a.departamentos.map(d => [d.id, d.nome])], campo('depMembro', m.departamento ?? ''))}</select>` : ''}
+          <div class="botoes"><button class="botao chama" data-salvar-membro="${esc(m.id)}">Salvar</button><button class="botao" data-editar-membro="">Cancelar</button></div>
+        </div>` : '';
+      const dados = [cargoDe(m.cargo)?.nome, profDe(m.profissao)?.nome, `nível ${m.nivel}`, deps.get(m.departamento), m.salario !== undefined ? `${num(m.salario)} créd./dia` : ''].filter(Boolean).map(esc).join(' · ');
+      return `<li class="membro"><span><b>${esc(m.nome)}</b>${m.eu ? ' <span class="tag">Você</span>' : ''}${m.atrasado ? ' <span class="tag alerta">Salário atrasado</span>' : ''}<br><span class="peq suave">${dados}</span></span>${botoes ? `<span class="acoes">${botoes}</span>` : ''}${editor}</li>`;
+    };
+    const livres = AG().departamentos.tipos.filter(t => !a.departamentos.some(d => d.tipo === t.id));
+    const confirmaSaida = E.ag.confirmar === (souDono ? 'fechar' : 'sair');
+    return `
+      <div class="card">
+        <div class="card-topo"><strong>${esc(a.nome)}</strong><span class="tag">${esc(tipoDe(a.tipo)?.nome || '')}</span></div>
+        ${a.descricao ? `<p class="peq">${esc(a.descricao)}</p>` : ''}
+        <p class="peq suave">Fundada por ${esc(a.dono.nome)} em ${diaFmt(a.criada)} · você é <b>${esc(cargoDe(a.cargo).nome)}</b></p>
+      </div>
+      <h3 class="grupo">Equipe (${a.membros.length})</h3>
+      <ul class="diario equipe">${a.membros.map(membro).join('')}</ul>
+      <div class="card nota">
+        <div class="card-topo"><strong>Departamentos</strong><span class="tag">${a.departamentos.length}</span></div>
+        <p class="peq">${a.departamentos.length ? esc(a.departamentos.map(d => d.nome).join(', ')) : '<span class="suave">Nenhum ainda.</span>'}</p>
+        ${pode('departamentos.gerir') && livres.length ? `<div class="linha-form"><select class="campo" aria-label="Novo departamento" data-ag="depNovo">${opcoes(livres.map(t => [t.id, t.nome]), campo('depNovo', livres[0].id))}</select><button class="botao" data-criar-departamento ${a.caixa >= AG().departamentos.custo ? '' : 'disabled'}>Abrir (${num(AG().departamentos.custo)} do caixa)</button></div>` : ''}
+      </div>
+      ${pode('agencia.editar') ? `<div class="card">
+        ${rotulo('ag-desc-nova', 'Descrição da agência')}<textarea id="ag-desc-nova" class="campo" data-ag="descricaoNova" rows="2" maxlength="${AG().descricao.max}">${esc(campo('descricaoNova', a.descricao))}</textarea>
+        <div><button class="botao" data-salvar-descricao>Salvar descrição</button></div>
+      </div>` : ''}
+      <div class="card">
+        ${souDono
+          ? `<strong>Fechar a agência</strong><p class="peq suave">${a.membros.length > 1 ? 'Só dá para fechar quando não houver mais ninguém na equipe.' : `Os ${num(a.caixa)} créditos do caixa voltam para você.`}</p>`
+          : `<strong>Sair da agência</strong><p class="peq suave">O que você ganhou continua seu. O salário para no dia em que você sair.</p>`}
+        <div class="botoes">${confirmaSaida
+          ? `<button class="botao chama" data-${souDono ? 'fechar-agencia' : 'sair-agencia'}>${souDono ? 'Sim, fechar' : 'Sim, sair'}</button><button class="botao" data-confirmar="">Cancelar</button>`
+          : `<button class="botao" data-confirmar="${souDono ? 'fechar' : 'sair'}" ${souDono && a.membros.length > 1 ? 'disabled' : ''}>${souDono ? 'Fechar a agência' : 'Sair da agência'}</button>`}</div>
+      </div>`;
+  }
+
+  function agRecrutar() {
+    const a = S.estado.agencia, abaixo = cargosAbaixo(), partes = [];
+    if (pode('vagas.gerir')) {
+      const cargoVaga = campo('cargoVaga', abaixo.some(c => c.id === 'junior') ? 'junior' : abaixo[abaixo.length - 1].id);
+      partes.push(`<h3 class="grupo">Vagas da agência (${a.vagas.length} de ${AG().vagas.abertas})</h3>
+        ${a.vagas.length ? `<ul class="diario">${a.vagas.map(v => `<li class="recado"><span><b>${esc(v.titulo)}</b><br><span class="peq suave">${esc(cargoDe(v.cargo)?.nome)} · ${esc(profDe(v.profissao)?.nome)} · ${num(v.salario)} créd./dia · ${v.pendentes} ${v.pendentes === 1 ? 'candidato' : 'candidatos'} · até ${diaFmt(v.expira)}</span></span><span class="acoes"><button class="link" data-fechar-vaga="${esc(v.id)}">Fechar</button></span></li>`).join('')}</ul>` : '<p class="peq suave">Nenhuma vaga aberta.</p>'}
+        ${a.vagas.length < AG().vagas.abertas ? `<details class="card nota" data-ag-detalhe="abrirVaga" ${E.ag.abrirVaga ? 'open' : ''}>
+          <summary><strong>Publicar vaga</strong></summary>
+          ${rotulo('ag-titulo', 'Título')}<input id="ag-titulo" class="campo" type="text" data-ag="titulo" maxlength="${AG().vagas.titulo}" value="${esc(campo('titulo'))}" placeholder="Ex.: Designer júnior">
+          ${rotulo('ag-prof', 'Profissão')}<select id="ag-prof" class="campo" data-ag="profissaoVaga">${opcoes(cfg().profissoes.map(p => [p.id, p.nome]), campo('profissaoVaga', eu().profissao))}</select>
+          ${rotulo('ag-cargo-v', 'Cargo')}<select id="ag-cargo-v" class="campo" data-ag="cargoVaga">${opcoes(abaixo.map(c => [c.id, c.nome]), cargoVaga)}</select>
+          <div class="dois">
+            <span>${rotulo('ag-sal-v', 'Salário por dia')}<input id="ag-sal-v" class="campo" type="number" min="0" max="${AG().salario.maximo}" data-ag="salarioVaga" value="${esc(campo('salarioVaga', 30))}"></span>
+            <span>${rotulo('ag-nv-v', 'Nível mínimo')}<input id="ag-nv-v" class="campo" type="number" min="1" max="100" data-ag="nivelVaga" value="${esc(campo('nivelVaga', 1))}"></span>
+          </div>
+          <p class="peq suave">A vaga fica aberta ${AG().vagas.dias} dias.</p>
+          <div><button class="botao chama" data-publicar-vaga>Publicar</button></div>
+        </details>` : ''}`);
+    }
+    if (a.candidaturas) {
+      const vaga = id => a.vagas.find(v => v.id === id);
+      partes.push(`<h3 class="grupo">Candidaturas (${a.candidaturas.length})</h3>
+        ${a.candidaturas.length ? `<div class="lista-cards">${a.candidaturas.map(c => `<div class="card">
+          <div class="card-topo"><strong>${esc(c.nome)}</strong><span class="tag">Nível ${c.nivel}</span></div>
+          <p class="peq">${esc(profDe(c.profissao)?.nome)} · para <b>${esc(c.titulo)}</b></p>
+          ${c.mensagem ? `<p class="peq suave">“${esc(c.mensagem)}”</p>` : ''}
+          <div class="botoes">${pode('ofertas.enviar') && vaga(c.vaga) ? `<button class="botao chama" data-propor-candidato="${esc(c.id)}">Propor ${esc(cargoDe(vaga(c.vaga).cargo)?.nome)}, ${num(vaga(c.vaga).salario)}/dia</button>` : ''}<button class="botao" data-recusar-candidatura="${esc(c.id)}">Recusar</button></div>
+        </div>`).join('')}</div>` : '<p class="peq suave">Ninguém se candidatou ainda.</p>'}`);
+    }
+    if (pode('ofertas.enviar')) {
+      if (a.ofertas.length) partes.push(`<h3 class="grupo">Propostas enviadas</h3><ul class="diario">${a.ofertas.map(o => `<li class="recado"><span>${esc(o.nome)} <span class="peq suave">· ${esc(cargoDe(o.cargo)?.nome)}, ${num(o.salario)}/dia · até ${diaFmt(o.expira)}</span></span><span class="acoes"><button class="link" data-cancelar-oferta="${esc(o.id)}">Cancelar</button></span></li>`).join('')}</ul>`);
+      const t = S.talentos, filtro = campo('filtroTalentos');
+      const lista = !t || t.profissao !== filtro ? '<p class="peq suave">Carregando...</p>'
+        : t.erro ? `<p class="peq">${esc(t.erro)}</p>`
+        : !t.lista.length ? '<p class="peq suave">Ninguém disponível agora.</p>'
+        : `<ul class="diario equipe">${t.lista.map(x => {
+          const propondo = E.ag.propondo === x.id;
+          return `<li class="membro"><span><b>${esc(x.nome)}</b><br><span class="peq suave">${esc(profDe(x.profissao)?.nome)} · nível ${x.nivel} · reputação ${num(x.reputacao)}${x.agencia ? ` · está na ${esc(x.agencia)}` : ''}</span></span>
+            <span class="acoes">${x.proposta ? '<span class="tag">Proposta enviada</span>' : propondo ? '' : `<button class="link" data-propor="${esc(x.id)}">Fazer proposta</button>`}</span>
+            ${propondo && !x.proposta ? `<div class="editor"><div class="dois">
+              <span>${rotulo('ag-cargo-p', 'Cargo')}<select id="ag-cargo-p" class="campo" data-ag="cargoProposta">${opcoes(abaixo.map(c => [c.id, c.nome]), campo('cargoProposta', abaixo.some(c => c.id === 'junior') ? 'junior' : abaixo[0].id))}</select></span>
+              <span>${rotulo('ag-sal-p', 'Salário por dia')}<input id="ag-sal-p" class="campo" type="number" min="0" max="${AG().salario.maximo}" data-ag="salarioProposta" value="${esc(campo('salarioProposta', 30))}"></span>
+            </div><p class="peq suave">${esc(x.nome)} precisa aceitar. A proposta vale ${AG().ofertas.dias} dias.</p>
+            <div class="botoes"><button class="botao chama" data-enviar-proposta="${esc(x.id)}">Enviar proposta</button><button class="botao" data-propor="">Cancelar</button></div></div>` : ''}
+          </li>`;
+        }).join('')}</ul>`;
+      partes.push(`<h3 class="grupo">Talentos</h3>
+        <select class="campo" aria-label="Filtrar talentos por profissão" data-ag="filtroTalentos">${opcoes([['', 'Todas as profissões'], ...cfg().profissoes.map(p => [p.id, p.nome])], filtro)}</select>
+        ${lista}`);
+    }
+    return partes.join('');
+  }
+
+  function agCaixa() {
+    const a = S.estado.agencia, dias = a.folha ? Math.floor(a.caixa / a.folha) : null;
+    return `
+      <div class="card">
+        <div class="card-topo"><strong>Caixa</strong><span class="tag">${num(a.caixa)} créditos</span></div>
+        <p class="peq">Folha: <b>${num(a.folha)}</b> créditos por dia · ${dias === null ? 'ninguém recebe salário ainda' : dias ? `dá para <b>${dias}</b> ${dias > 1 ? 'dias' : 'dia'} de salário` : '<b>não dá para o próximo salário</b>'}</p>
+        <p class="peq suave">O caixa só paga a agência: salários e departamentos. Quando falta caixa, o salário fica atrasado e sai assim que entrar dinheiro.</p>
+        ${pode('financeiro.depositar') ? `<div class="linha-form"><input class="campo" type="number" min="1" aria-label="Quanto depositar" data-ag="valor" value="${esc(campo('valor'))}" placeholder="Quanto"><button class="botao chama" data-depositar>Depositar</button></div><p class="peq suave">Você tem ${num(eu().creditos)} créditos.</p>` : ''}
+      </div>
+      <h3 class="grupo">Extrato do caixa</h3>
+      ${a.extrato.length ? `<ul class="diario">${a.extrato.map(l => `<li class="extrato-linha"><span>${esc(l.texto)} <span class="peq suave">· ${diaFmt(l.em)} ${horaFmt(l.em)}</span></span><span class="${l.valor >= 0 ? 'val-pos' : 'val-neg'}">${l.valor >= 0 ? '+' : ''}${num(l.valor)}</span></li>`).join('')}</ul>` : '<p class="suave">Nada ainda.</p>'}`;
+  }
+
   function janela() {
     if (S.semSessao) {
       if (!S.local && dentro) {
@@ -601,7 +809,8 @@
       diario: () => ['Diário', conteudoDiario()],
       recados: () => [`Recados de ${esc(visitado()?.nome || '')}`, conteudoRecados()],
       denuncia: () => ['Denunciar', conteudoDenuncia()],
-      ranking: () => ['Rankings', conteudoRanking()]
+      ranking: () => ['Rankings', conteudoRanking()],
+      agencia: () => [S.estado.agencia ? esc(S.estado.agencia.nome) : 'Agências', conteudoAgencia()]
     };
     const [titulo, corpo] = JANELAS[E.janela]();
     const podeFechar = !(E.janela === 'carreira' && !eu()?.profissao);
@@ -698,7 +907,8 @@
     pintado[parte] = html;
     const el = $(`[data-parte="${parte}"]`);
     const ativo = document.activeElement, foco = el.contains(ativo) && marcaDe(ativo);
-    const selecao = foco && ativo.matches('input,textarea') ? [ativo.selectionStart, ativo.selectionEnd] : null;
+    // Só campos de texto têm cursor; caixa de marcar e número não.
+    const selecao = foco && ativo.matches('input,textarea') && ativo.selectionStart !== null ? [ativo.selectionStart, ativo.selectionEnd] : null;
     const rola = [...el.querySelectorAll('.corpo,.vizinhos')].map(x => x.scrollTop);
     el.innerHTML = html;
     el.querySelectorAll('.corpo,.vizinhos').forEach((x, i) => { x.scrollTop = rola[i] ?? 0; });
@@ -853,6 +1063,90 @@
     privacidade(v) {
       enviar('/api/v1/game/profile/privacy', { visivel: v === 'abrir' }, { manterJanela: true, aoSucesso: res => (res.visivel ? 'Seu escritório está aberto.' : 'Seu escritório está fechado para visitas.') });
     },
+    // Agência
+    abrirAgencia() { abrir('agencia'); if (E.ag.aba === 'recrutar') carregarTalentos(); },
+    abaAgencia(v) { E.ag.aba = v; E.ag.confirmar = ''; pintar(); if (v === 'recrutar') carregarTalentos(); },
+    confirmar(v) { E.ag.confirmar = v; pintar(); },
+    async fundar() {
+      const r = await enviar('/api/v1/game/agency/found', { nome: campo('nome'), tipo: campo('tipo', AG().tipos[0].id), descricao: campo('descricao'), aceitoTermos: !!E.ag.termos }, {
+        manterJanela: true, aoSucesso: () => `A ${S.estado.agencia.nome} foi fundada! Você é o CEO.`
+      });
+      if (r) { limparAg('nome', 'tipo', 'descricao', 'termos'); E.ag.aba = 'equipe'; pintar(); }
+    },
+    responderOferta(id, b) {
+      const aceitar = b.dataset.resposta === 'sim';
+      enviar(`/api/v1/game/agency/offers/${encodeURIComponent(id)}/respond`, { aceitar }, {
+        manterJanela: true, aoSucesso: res => (res.aceitou ? `Bem-vindo à ${res.agencia}!` : 'Proposta recusada.')
+      }).then(r => { if (r?.aceitou) { E.ag.aba = 'equipe'; pintar(); } });
+    },
+    candidatar(vaga) { enviar(`/api/v1/game/agency/jobs/${encodeURIComponent(vaga)}/apply`, {}, { manterJanela: true, aoSucesso: 'Candidatura enviada. Quem contrata foi avisado.' }); },
+    recrutamento(v) {
+      enviar('/api/v1/game/profile/recruitment', { aberto: v === 'abrir' }, { manterJanela: true, aoSucesso: res => (res.aberto ? 'Agências podem mandar propostas.' : 'Você não recebe mais propostas.') });
+    },
+    editarMembro(id) {
+      E.ag.editando = id || null;
+      limparAg('cargoMembro', 'salarioMembro', 'depMembro');
+      pintar();
+    },
+    async salvarMembro(id) {
+      const m = S.estado.agencia.membros.find(x => x.id === id);
+      if (!m) return;
+      const r = await enviar(`/api/v1/game/agency/members/${encodeURIComponent(id)}/update`, {
+        cargo: campo('cargoMembro', m.cargo), salario: inteiro(campo('salarioMembro', m.salario ?? 0)), departamento: campo('depMembro', m.departamento ?? '') || null
+      }, { manterJanela: true, aoSucesso: `${m.nome} foi atualizado.` });
+      if (r) toques.editarMembro('');
+    },
+    async desligar(id) {
+      const m = S.estado.agencia.membros.find(x => x.id === id);
+      const r = await enviar(`/api/v1/game/agency/members/${encodeURIComponent(id)}/remove`, {}, { manterJanela: true, aoSucesso: `${m?.nome || 'A pessoa'} foi desligado.` });
+      if (r) { E.ag.confirmar = ''; pintar(); }
+    },
+    criarDepartamento() {
+      const livre = AG().departamentos.tipos.find(t => !S.estado.agencia.departamentos.some(d => d.tipo === t.id));
+      enviar('/api/v1/game/agency/departments', { tipo: campo('depNovo', livre?.id) }, { manterJanela: true, aoSucesso: 'Departamento aberto.' }).then(r => { if (r) { limparAg('depNovo'); pintar(); } });
+    },
+    salvarDescricao() {
+      enviar('/api/v1/game/agency/update', { descricao: campo('descricaoNova', S.estado.agencia.descricao) }, { manterJanela: true, aoSucesso: 'Descrição salva.' }).then(r => { if (r) { limparAg('descricaoNova'); pintar(); } });
+    },
+    async sairAgencia() {
+      const r = await enviar('/api/v1/game/agency/leave', {}, { manterJanela: true, aoSucesso: 'Você saiu da agência. O que você ganhou continua seu.' });
+      if (r) { E.ag.confirmar = ''; E.ag.aba = 'mercado'; pintar(); }
+    },
+    async fecharAgencia() {
+      const r = await enviar('/api/v1/game/agency/close', {}, { manterJanela: true, aoSucesso: res => `Agência fechada. ${num(res.sobra)} créditos voltaram para você.` });
+      if (r) { E.ag.confirmar = ''; E.ag.aba = 'mercado'; pintar(); }
+    },
+    async publicarVaga() {
+      const abaixo = cargosAbaixo();
+      const r = await enviar('/api/v1/game/agency/jobs', {
+        titulo: campo('titulo'), profissao: campo('profissaoVaga', eu().profissao),
+        cargo: campo('cargoVaga', abaixo.some(c => c.id === 'junior') ? 'junior' : abaixo[abaixo.length - 1].id),
+        salario: inteiro(campo('salarioVaga', 30)), nivelMinimo: inteiro(campo('nivelVaga', 1))
+      }, { manterJanela: true, aoSucesso: 'Vaga publicada.' });
+      if (r) { limparAg('titulo', 'profissaoVaga', 'cargoVaga', 'salarioVaga', 'nivelVaga', 'abrirVaga'); pintar(); }
+    },
+    fecharVaga(id) { enviar(`/api/v1/game/agency/jobs/${encodeURIComponent(id)}/close`, {}, { manterJanela: true, aoSucesso: 'Vaga fechada.' }); },
+    proporCandidato(id) {
+      const a = S.estado.agencia, c = a.candidaturas.find(x => x.id === id), v = c && a.vagas.find(x => x.id === c.vaga);
+      if (!v) return;
+      enviar('/api/v1/game/agency/offers', { jogador: c.jogador, cargo: v.cargo, salario: v.salario, vaga: v.id }, { manterJanela: true, aoSucesso: `Proposta enviada para ${c.nome}.` });
+    },
+    recusarCandidatura(id) { enviar(`/api/v1/game/agency/applications/${encodeURIComponent(id)}/reject`, {}, { manterJanela: true, aoSucesso: 'Candidatura recusada.' }); },
+    propor(id) { E.ag.propondo = id || null; limparAg('cargoProposta', 'salarioProposta'); pintar(); },
+    async enviarProposta(jogador) {
+      const abaixo = cargosAbaixo(), nome = S.talentos?.lista?.find(x => x.id === jogador)?.nome || '';
+      const r = await enviar('/api/v1/game/agency/offers', {
+        jogador, cargo: campo('cargoProposta', abaixo.some(c => c.id === 'junior') ? 'junior' : abaixo[0].id), salario: inteiro(campo('salarioProposta', 30))
+      }, { manterJanela: true, aoSucesso: `Proposta enviada para ${nome}. Falta só o aceite.` });
+      if (r) { toques.propor(''); carregarTalentos(); }
+    },
+    cancelarOferta(id) { enviar(`/api/v1/game/agency/offers/${encodeURIComponent(id)}/cancel`, {}, { manterJanela: true, aoSucesso: 'Proposta cancelada.' }).then(r => { if (r) carregarTalentos(); }); },
+    async depositar() {
+      const valor = inteiro(campo('valor'));
+      if (!(valor > 0)) return avisar('Diga quanto depositar.');
+      const r = await enviar('/api/v1/game/agency/deposit', { valor }, { manterJanela: true, aoSucesso: `${num(valor)} créditos foram para o caixa.` });
+      if (r) { limparAg('valor'); pintar(); }
+    },
     amigos() {
       E.amigos = !E.amigos;
       if (E.amigos && innerWidth <= 700) E.janela = null;
@@ -919,6 +1213,20 @@
       if (b) b.disabled = !E.textoRecado.trim();
     }
   });
+
+  // Formulários da agência: guarda o que foi digitado. Escolhas (caixa de marcar, lista) repintam a janela.
+  function guardaAg(e) {
+    const chave = e.target.dataset?.ag;
+    if (!chave) return;
+    E.ag[chave] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    if (e.type === 'change' && (e.target.type === 'checkbox' || e.target.tagName === 'SELECT')) {
+      pintar();
+      if (chave === 'filtroTalentos') carregarTalentos();
+    }
+  }
+  document.addEventListener('input', guardaAg);
+  document.addEventListener('change', guardaAg);
+  document.addEventListener('toggle', e => { const k = e.target.dataset?.agDetalhe; if (k) E.ag[k] = e.target.open; }, true);
 
   document.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('g[data-mesa],g[data-item-acao]')) {

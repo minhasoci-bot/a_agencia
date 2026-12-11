@@ -8,8 +8,9 @@ import * as escritorio from './dominio/escritorio.mjs';
 import * as social from './dominio/social.mjs';
 import * as conquistas from './dominio/conquistas.mjs';
 import * as ranking from './dominio/ranking.mjs';
+import * as agencias from './dominio/agencias.mjs';
 
-const COMANDOS = { ...carreira.comandos, ...tarefas.comandos, ...escritorio.comandos, ...social.comandos };
+const COMANDOS = { ...carreira.comandos, ...tarefas.comandos, ...escritorio.comandos, ...social.comandos, ...agencias.comandos };
 const SO_LOCAL = ['avancar'];
 
 // relogio() dá a hora em ms; sorteio(), um número de 0 a 1. local: o jogo no seu computador, sem o graao.
@@ -31,6 +32,7 @@ export function criar({ banco, cfg, relogio = Date.now, sorteio = Math.random, l
       },
       mesas: tarefas.mesas(c), itens: escritorio.itens(c), vizinhos: social.vizinhos(c), extrato: carteira.extrato(c),
       avisos: social.avisos(c), recados: social.recadosDe(c, c.id), conquistas: conquistas.minhas(c), bloqueados: social.bloqueados(c),
+      agencia: agencias.painel(c), trabalho: agencias.carreira(c),
       diario: banco.prepare('select text texto, created_at em from game_audit_logs where player_id = ? and text is not null order by id desc limit 12').all(c.id).map(x => ({ ...x }))
     };
   }
@@ -43,7 +45,9 @@ export function criar({ banco, cfg, relogio = Date.now, sorteio = Math.random, l
       carreira.criarPerfil(c, hospede, nome);
       return c.id;
     }),
-    estado: id => retrato(contexto(id)),
+    // Abrir o jogo também paga os salários vencidos da agência de quem abre.
+    estado: id => transacao(banco, () => { const c = contexto(id); agencias.acertar(c); return retrato(c); }),
+    talentos: (id, opcoes) => agencias.talentos(contexto(id), opcoes),
     placar: (id, opcoes) => ranking.placar(contexto(id), opcoes),
     recados: (id, dono) => social.recadosAbertos(contexto(id), dono),
     // chave: um código que a página inventa para cada jogada. A mesma chave de novo devolve a resposta que já saiu.
@@ -54,7 +58,9 @@ export function criar({ banco, cfg, relogio = Date.now, sorteio = Math.random, l
         exige(feita.command === marca, 'CHAVE_REPETIDA', 'Esta jogada já foi feita.');
         return { resultado: JSON.parse(feita.response), estado: retrato(contexto(id)) };
       }
-      const c = contexto(id), resultado = COMANDOS[comando](c, dados) ?? {}, novas = conquistas.verificar(c);
+      const c = contexto(id);
+      agencias.acertar(c);
+      const resultado = COMANDOS[comando](c, dados) ?? {}, novas = conquistas.verificar(c);
       if (novas.length) resultado.conquistas = novas;
       banco.prepare('insert into game_requests (player_id, idempotency_key, command, response, created_at) values (?, ?, ?, ?, ?)').run(id, chave, marca, JSON.stringify(resultado), c.agora);
       return { resultado, estado: retrato(contexto(id)) };

@@ -2,7 +2,7 @@
 // Há dois tipos de vizinho. Os reais são outros jogadores. Os do bairro são fictícios (config.vizinhos), para o bairro
 // nunca ficar vazio: o que fazem sai da hora, sempre igual.
 import { randomUUID } from 'node:crypto';
-import { R, exige, perfilDe, registrar, avisar, inicioDoDia } from './base.mjs';
+import { R, exige, perfilDe, registrar, avisar, inicioDoDia, limpar } from './base.mjs';
 import { lancar } from './carteira.mjs';
 import { ganhar } from './carreira.mjs';
 import { mesas, naMesa, guardar } from './tarefas.mjs';
@@ -26,7 +26,7 @@ function mesaDe(c, v, i) {
 const doBairro = (c, id) => c.cfg.vizinhos.find(x => x.id === id);
 
 /* ---------- vizinhos reais ---------- */
-const bloqueio = (c, outro) => c.banco.prepare('select 1 from game_blocks where (player_id = ? and blocked_player_id = ?) or (player_id = ? and blocked_player_id = ?)').get(c.id, outro, outro, c.id);
+export const bloqueio = (c, outro) => c.banco.prepare('select 1 from game_blocks where (player_id = ? and blocked_player_id = ?) or (player_id = ? and blocked_player_id = ?)').get(c.id, outro, outro, c.id);
 // Outro jogador que dá para ver: existe, escolheu profissão, mostra o escritório e ninguém bloqueou ninguém.
 function real(c, id) {
   const p = typeof id === 'string' && id !== c.id ? c.banco.prepare('select * from game_profiles where id = ?').get(id) : null;
@@ -74,8 +74,6 @@ export function recadosDe(c, dono) {
     order by n.created_at desc, n.rowid desc limit ?`).all(dono, c.id, c.cfg.recados.mostrar)
     .map(n => ({ id: n.id, texto: n.texto, em: n.em, autor: { id: n.autor, nome: n.nome }, meu: n.autor === c.id, apaga: n.autor === c.id || dono === c.id }));
 }
-// Tira o que não é texto e junta os espaços.
-const limpar = texto => String(texto ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* ---------- quanto já fez hoje ---------- */
 const hoje = (c, tipo, alvo) => c.banco.prepare(`select count(*) n from game_social_interactions where actor_player_id = ? and interaction_type = ? and created_at >= ?${alvo ? ' and target = ?' : ''}`).get(c.id, tipo, inicioDoDia(c), ...(alvo ? [alvo] : [])).n;
