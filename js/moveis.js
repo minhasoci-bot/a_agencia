@@ -116,7 +116,19 @@
     while (a < l) { const w = 2 + Math.floor(sorte(n++) * 2.3), alto = 5 + Math.floor(sorte(n++) * 4), c = LIVROS[Math.floor(sorte(n++) * LIVROS.length)], vazio = sorte(n++) < 0.1; for (let i = 0; i < w; i++) fila[a++] = vazio ? null : [i ? c : tom(c, 1.3), alto]; }
     return fila;
   }
-  function estante(T, x, y, l = 34, h = 45, madeira = MAD, semente = 1) {
+  function estante(T, x, y, l = 34, h = 45, madeira = MAD, semente = 1, giro = 0) {
+    if (giro) {
+      sombra(T, x, y, 9, l); T.objeto(); const filas = [0, 1, 2, 3].map(i => prateleira(l - 4, semente + i));
+      T.caixa(x, y, 0, 9, l, h, madeira, {
+        tex: (f, a, b) => {
+          if (f !== DIR) return;
+          if (a < 2 || a >= l - 2) return tom(madeira, 1.06);
+          const n = Math.floor(b / 11), j = b % 11; if (j < 2 || n > 3 || b >= h - 1) return tom(madeira, j === 1 ? 1.2 : 1);
+          const livro = filas[n][a - 2]; return livro && j - 2 < livro[1] ? (j === 4 ? tom(livro[0], 1.35) : livro[0]) : tom(madeira, 0.42);
+        }
+      });
+      return;
+    }
     sombra(T, x, y, l, 9); T.objeto(); const filas = [0, 1, 2, 3].map(i => prateleira(l - 4, semente + i));
     T.caixa(x, y, 0, l, 9, h, madeira, {
       tex: (f, a, b) => {
@@ -127,7 +139,17 @@
       }
     });
   }
-  function cafe(T, x, y, l = 36) {
+  function cafe(T, x, y, l = 36, giro = 0) {
+    if (giro) {
+      sombra(T, x, y, 11, l); T.objeto();
+      T.caixa(x, y, 0, 11, l, 15, '#E8E4DA', { tex: (f, a, b) => f === DIR && (a % 12 === 0 || b === 12) ? tom('#E8E4DA', 0.76) : f === DIR && a % 12 === 9 && b > 6 && b < 10 ? '#8A94A3' : undefined });
+      T.caixa(x, y - 1, 15, 12, l + 2, 2, MAD);
+      T.objeto();
+      T.caixa(x + 2, y + 3, 17, 8, 12, 3, GRAFITE).caixa(x + 2, y + 3, 20, 3, 12, 7, GRAFITE).caixa(x + 2, y + 3, 27, 8, 12, 4, '#D9432F', { tex: (f, a, b) => f === DIR && b === 2 && (a === 2 || a === 4) ? '#FFE27A' : f === DIR && b === 1 && a > 6 && a < 11 ? '#7CF29B' : undefined });
+      T.cilindro(x + 7.5, y + 9, 20, 2.2, 4, '#FFFFFF', { tampa: '#4A2A14' });
+      T.objeto(); for (const [i, c] of ['#FF6B1A', '#3B7BDB'].entries()) caneca(T, x + 7, y + 19 + i * 5, 17, c);
+      return;
+    }
     sombra(T, x, y, l, 11); T.objeto();
     T.caixa(x, y, 0, l, 11, 15, '#E8E4DA', { tex: (f, a, b) => f === ESQ && (a % 12 === 0 || b === 12) ? tom('#E8E4DA', 0.76) : f === ESQ && a % 12 === 9 && b > 6 && b < 10 ? '#8A94A3' : undefined });
     T.caixa(x - 1, y, 15, l + 2, 12, 2, MAD);
@@ -154,12 +176,23 @@
     sombra(T, x, y, 14, 13); T.objeto();
     T.caixa(x, y, 0, 14, 13, 40, '#E2574C', { tex: (f, a, b) => f !== ESQ ? undefined : b === 26 ? '#8E2D28' : a === 2 && (b > 28 && b < 34 || b > 16 && b < 23) ? '#FFE9D2' : a > 7 && a < 11 && b > 30 && b < 34 ? '#FFE27A' : a > 5 && a < 9 && b > 18 && b < 22 ? '#8CC4FF' : undefined });
   }
-  function aquario(T, x, y) {
+  function aquario(T, x, y, giro = 0) {
+    if (giro) {
+      aparador(T, x, y, 10, 26, 11, '#5B4636'); T.objeto();
+      T.caixa(x + 1, y + 1, 13, 8, 24, 14, '#4FB6E8', { luz: true, reto: true, tex: (f, a, b) => f === TOPO ? '#BDEBFF' : b < 2 ? '#E8CF97' : (a + b) % 9 === 0 ? '#7FD0F5' : undefined });
+      T.caixa(x, y, 27, 10, 26, 2, '#3A3F4B');
+      return;
+    }
     aparador(T, x, y, 26, 10, 11, '#5B4636'); T.objeto();
     T.caixa(x + 1, y + 1, 13, 24, 8, 14, '#4FB6E8', { luz: true, reto: true, tex: (f, a, b) => f === TOPO ? '#BDEBFF' : b < 2 ? '#E8CF97' : f === ESQ && [[5, 8], [6, 8], [7, 8], [7, 9], [7, 7]].some(([i, j]) => a === i && b === j) ? '#FF8A2A' : f === ESQ && [[15, 5], [16, 5], [17, 5], [17, 6], [17, 4]].some(([i, j]) => a === i && b === j) ? '#FFE14D' : f === ESQ && (a === 20 || a === 21) && b < 8 - (a - 20) * 2 ? '#3FA35A' : (a + b) % 9 === 0 ? '#7FD0F5' : undefined });
     T.caixa(x, y, 27, 26, 10, 2, '#3A3F4B');
   }
-  function trofeus(T, x, y) {
+  function trofeus(T, x, y, giro = 0) {
+    if (giro) {
+      aparador(T, x, y, 9, 26, 13, '#8A5A34');
+      for (const [i, a] of [5, 8, 4].entries()) { T.objeto(); const Y = y + 5 + i * 8; T.caixa(x + 2.5, Y - 2, 15, 4, 4, 2, '#3A2B26').caixa(x + 4, Y - 0.5, 17, 1, 1, a - 2, '#E39A12').cilindro(x + 4.5, Y, 15 + a, 1.6, 5, '#FFC93C', { r2: 3, furo: '#B87A0C' }); }
+      return;
+    }
     aparador(T, x, y, 26, 9, 13, '#8A5A34');
     for (const [i, a] of [5, 8, 4].entries()) { T.objeto(); const X = x + 5 + i * 8; T.caixa(X - 2, y + 2.5, 15, 4, 4, 2, '#3A2B26').caixa(X - 0.5, y + 4, 17, 1, 1, a - 2, '#E39A12').cilindro(X, y + 4.5, 15 + a, 1.6, 5, '#FFC93C', { r2: 3, furo: '#B87A0C' }); }
   }
@@ -170,7 +203,12 @@
       luz: f => f === ESQ, tex: (f, a, b) => f !== ESQ ? undefined : b > 12 ? '#FFC93C' : a < 2 || a > 12 || b < 2 ? '#2A1A40' : b === 3 && a > 5 && a < 9 ? '#7CF29B' : [[4, 9], [5, 10], [6, 10], [8, 10], [9, 10], [10, 9], [5, 8], [7, 9], [9, 8]].some(([i, j]) => a === i && b === j) ? '#7CE7FF' : '#141B2E'
     });
   }
-  function impressora(T, x, y) {
+  function impressora(T, x, y, giro = 0) {
+    if (giro) {
+      aparador(T, x, y, 12, 20, 10, '#A8B3C2'); T.objeto();
+      T.caixa(x + 1, y + 2, 12, 10, 16, 7, '#EEF1F5', { tex: (f, a, b) => f === DIR && b === 3 && a > 2 && a < 13 ? '#2F3440' : undefined }).caixa(x + 10, y + 5, 14, 4, 9, 1, '#FFFFFF');
+      return;
+    }
     aparador(T, x, y, 20, 12, 10, '#A8B3C2'); T.objeto();
     T.caixa(x + 2, y + 1, 12, 16, 10, 7, '#EEF1F5', { tex: (f, a, b) => f === ESQ && b === 3 && a > 2 && a < 13 ? '#2F3440' : undefined }).caixa(x + 5, y + 10, 14, 9, 4, 1, '#FFFFFF');
   }
@@ -182,7 +220,13 @@
     T.caixa(x + 4, y + 4, 11, 14, 9, 3, '#FFFFFF');
     T.caixa(x, y + 16, 7, 22, 28, 5, c, { tex: (f, a, b) => Math.floor((f === TOPO ? b : a) / 4) % 3 === 0 ? tom(c, 1.4) : undefined });
   }
-  function sofa(T, x, y, c = '#E0497A', p = 38) { // olha para x
+  function sofa(T, x, y, c = '#E0497A', p = 38, giro = 0) { // olha para x, ou para y se giro=1
+    if (giro) {
+      sombra(T, x, y, p, 18); T.objeto();
+      T.caixa(x, y, 2, p, 5, 18, c).caixa(x, y, 2, 5, 18, 12, c).caixa(x + 5, y + 4, 2, p - 10, 14, 7, tom(c, 1.12), { tex: (f, a, b) => (f === TOPO ? a : f === ESQ ? a : -1) === Math.floor((p - 10) / 2) ? tom(c, 0.7) : undefined }).caixa(x + p - 5, y, 2, 5, 18, 12, c);
+      T.caixa(x + 7, y + 5, 9, 8, 3, 8, '#FFD23C');
+      return;
+    }
     sombra(T, x, y, 18, p); T.objeto();
     T.caixa(x, y, 2, 5, p, 18, c).caixa(x, y, 2, 18, 5, 12, c).caixa(x + 4, y + 5, 2, 14, p - 10, 7, tom(c, 1.12), { tex: (f, a, b) => (f === TOPO ? b : f === DIR ? a : -1) === Math.floor((p - 10) / 2) ? tom(c, 0.7) : undefined }).caixa(x, y + p - 5, 2, 18, 5, 12, c);
     T.caixa(x + 5, y + 7, 9, 3, 8, 8, '#FFD23C');
@@ -205,11 +249,12 @@
   function poltrona(T, x, y, c) { // pufe
     sombra(T, x - 6, y - 6, 12, 12); T.objeto(); T.bola(x, y, 4, 7.5, 7.5, 6, c, { chao: 0 }); T.bola(x - 2.5, y - 2.5, 7, 6, 6, 6.5, c);
   }
-  function mesinha(T, x, y, c = MADC) {
-    sombra(T, x, y, 22, 14); T.objeto();
-    for (const [i, j] of [[1, 1], [19, 1], [1, 11], [19, 11]]) T.caixa(x + i, y + j, 0, 2, 2, 7, c);
-    T.caixa(x, y, 7, 22, 14, 2, c);
-    T.objeto(); papeis(T, x + 3, y + 4, 9); caneca(T, x + 16, y + 8, 9, '#E2574C');
+  function mesinha(T, x, y, c = MADC, giro = 0) {
+    const l = giro ? 14 : 22, p = giro ? 22 : 14;
+    sombra(T, x, y, l, p); T.objeto();
+    for (const [i, j] of [[1, 1], [l - 3, 1], [1, p - 3], [l - 3, p - 3]]) T.caixa(x + i, y + j, 0, 2, 2, 7, c);
+    T.caixa(x, y, 7, l, p, 2, c);
+    T.objeto(); papeis(T, x + 3, y + 4, 9); caneca(T, x + l - 6, y + p - 6, 9, '#E2574C');
   }
   function caminha(T, x, y, c = '#C25B4A') { // x, y: o centro
     sombra(T, x - 9, y - 9, 18, 18); T.objeto(); T.cilindro(x, y, 0, 11, 4, c, { tampa: tom(c, 1.12) }); T.n++; T.cilindro(x, y, 1, 8, 3, c, { tampa: '#F3E2C4' });

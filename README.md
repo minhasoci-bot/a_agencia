@@ -21,16 +21,22 @@ Testes das regras e do desenho: `npm test`.
 | Arquivo | O que faz |
 |---|---|
 | `index.html` | A página do jogo, a que o iframe abre |
-| `js/regras.js` | As regras: tempo, preço, nível, ajuda, peça levada, cachorro |
-| `js/dados.js` | Pessoas e agências do começo da partida (fictícias) |
+| `config/jogo.json` | Catálogo de profissões, tarefas, itens, estágios e parâmetros |
+| `servidor/banco.mjs` | Banco SQLite (`node:sqlite`) e migrações automáticas |
+| `servidor/jogo.mjs` | Orquestração de domínio, transações e idempotência |
+| `servidor/http.mjs` | Servidor HTTP, sessões, SSO HMAC, rate limit e `/api/v1/game/*` |
+| `servidor/dominio/` | Módulos: `carreira`, `carteira` (livro-razão), `tarefas`, `escritorio`, `social`, `conquistas`, `ranking` |
+| `servidor/migracoes/` | Migrações SQL versionadas (`001-freelancer.sql`, `002-social.sql`) |
+| `js/regras.js` | Regras puras compartilhadas entre servidor e prévia do navegador |
+| `js/dados.js` | Aparências de personagens e equipe das estações |
 | `js/pixel.js` | O motor do desenho: pixel art isométrica calculada ponto a ponto |
 | `js/bonecos.js` | Gente, cachorro, balões e ícones |
-| `js/moveis.js` | Móveis, plantas, paredes e pisos |
+| `js/moveis.js` | Móveis (com rotação), plantas, paredes e pisos |
 | `js/mundo.js` | O bairro em volta: rua, lago, casas, árvores e carros |
-| `js/desenho.js` | Monta o escritório de cada fase e anima a cena em tela cheia |
-| `js/jogo.js` | HUD, janelas, jogadas e a conversa com a página de fora |
+| `js/desenho.js` | Monta o escritório de cada estágio, móveis colocados e grade do piso |
+| `js/jogo.js` | Cliente web integrado à API `/api/v1/game/*` e ao protocolo do iframe |
 | `js/incorporar.js` | Vai na página que mostra o jogo: encaixa o iframe na janela e abre a tela cheia |
-| `css/jogo.css` | HUD, janelas, botões e os cinco temas |
+| `css/jogo.css` | HUD, janelas, abas, botões e os cinco temas |
 | `fontes/gerar-pixel.py` | Gera a fonte em pixel dos títulos (`agencia-pixel.woff2`) |
 | `exemplo-iframe.html` | Exemplo de página com o jogo num iframe |
 | `docs/desenho-do-jogo.md` | O desenho do jogo: regras, tabela de jobs e decisões |
@@ -41,7 +47,10 @@ O jogo é uma tela só, sem rolagem, como no Colheita Feliz: o escritório no me
 
 - **Barra de ferramentas**, embaixo: escolha a ferramenta e clique nas mesas. O número vermelho diz em quantas ela serve.
 - **Placa**, em cima: diz o que está na mão ou o que há na mesa apontada.
-- **Amigos**, na direita: abre a lista. A mãozinha mostra quem tem peça para pegar; a xícara, quem precisa de ajuda.
+- **Amigos**, na direita: abre a lista, com os jogadores de verdade em cima e os vizinhos do bairro embaixo. A xícara mostra
+  quem precisa de ajuda. No escritório de um jogador, a tabuleta **Recados** abre o mural dele.
+- **Atalhos**, na esquerda: o jornal (diário, avisos, recados e extrato) mostra em vermelho quantos avisos são novos; o
+  troféu abre os rankings.
 
 A cena se ajusta a qualquer tamanho de janela, do celular à tela cheia.
 
@@ -75,9 +84,39 @@ Em outra página qualquer, use `js/incorporar.js`, como em `exemplo-iframe.html`
 - **Ao publicar:** o endereço do jogo deve responder com `Content-Security-Policy: frame-ancestors https://graao.com`,
   para só o graao poder mostrá-lo.
 
-## O que ainda falta
+## Estado da implementação
 
-- **Nada é gravado:** recarregar a página começa a partida de novo.
-- **Os amigos são fictícios** e as contas rodam no navegador. Na rede de verdade, quem calcula é o servidor do graao
-  (`docs/desenho-do-jogo.md`, "Como funciona por baixo").
-- O botão "avançar 1 hora" é só para testar; sai antes de ir ao ar.
+### Fase 1 — MVP Freelancer
+
+- **Persistência e economia no servidor:** SQLite em `dados/a-agencia.sqlite` (configurável por `AGENCIA_DB`) com livro-razão imutável (`game_ledger_transactions`, `game_ledger_entries`), sessões (`game_sessions`), idempotência (`game_requests`) e trilha de auditoria (`game_audit_logs`).
+- **API `/api/v1/game/*`:** autenticação local (`/auth/local`) ou SSO assinado com HMAC (`/auth/graao` via `GRAAO_AUTH_SECRET`), `bootstrap`, escolha/troca de profissão, tarefas com abordagem/problemas/adiantamento/entrega, loja/estoque/posicionamento/ampliação/café e ajuda a vizinhos, além de `health` e rate limit por minuto.
+- **Segurança no iframe:** cabeçalho `Content-Security-Policy: frame-ancestors ...` configurável por `GRAAO_FRAME_ANCESTORS` e handshake `postMessage` (`GAME_READY`, `REQUEST_AUTH`, `AUTH_RESULT`, `HOST_THEME_CHANGED`, `HOST_SESSION_EXPIRED`).
+- O botão de avançar 1 hora só é habilitado em modo local (`NODE_ENV !== 'production'` e sem `GRAAO_AUTH_SECRET`).
+
+### Fase 2 — Social
+
+- **Vizinhos reais:** os outros jogadores com profissão e escritório aberto aparecem na lista de amigos (até
+  `social.vizinhosReais`, os mais ativos primeiro), com mesas e móveis, nunca com saldo. Os vizinhos do bairro continuam,
+  para o bairro nunca ficar vazio.
+- **Ajuda de verdade:** resolver o problema na mesa de outro jogador resolve o problema dele (a entrega dele não perde
+  qualidade) e paga quem ajudou. Limites: `ajuda.porDia` no total e `ajuda.porVizinhoPorDia` com a mesma pessoa, para
+  dois amigos não virarem uma fazenda de créditos. O mesmo problema só paga uma vez, mesmo com dois ajudantes ao mesmo tempo.
+- **Visitas:** uma por escritório por dia conta; as primeiras `visita.porDia` rendem `visita.xp`. O dono é avisado.
+- **Recados:** até `recados.maxLetras` letras, sem caracteres de controle, com limite por dia e por escritório. O dono e
+  quem escreveu podem apagar. O texto vai como dado e a página sempre escapa.
+- **Avisos:** `game_notifications`; ajuda, visita, recado e conquista. O número de novos aparece no atalho do diário.
+- **Moderação:** bloquear (some dos dois lados: lista, visitas, ajuda e recados), denunciar com motivo (fica em
+  `game_reports` para a moderação, uma por jogador por dia) e fechar o escritório (privacidade, também tira dos rankings).
+- **Rankings:** reputação, XP na profissão e colaboração (ajudas nos últimos `ranking.colaboracaoDias` dias). Saldo não
+  conta. Quem fechou o escritório não aparece para os outros, mas vê a própria posição.
+- **Conquistas:** `config.conquistas`, contadas no diário do servidor depois de cada jogada; cada uma sai uma vez e paga
+  uma vez (chave no livro-razão).
+- **API nova:** `GET state`, `notifications`, `leaderboards?tipo=&profissao=`, `offices/:id/notes`;
+  `POST social/visit`, `social/notes`, `social/notes/:id/remove`, `social/block`, `social/unblock`, `social/report`,
+  `profile/privacy`, `notifications/read`.
+- **Fica para depois:** indicações (precisam de uma ação validada no graao, como contrato concluído) e integrar recados e
+  círculos com os do graao, quando o graao oferecer a API.
+
+### Próximas fases (Documento Mestre)
+
+Fundação e gestão de agências e recrutamento (Fase 3), contratos coletivos (Fase 4) e eventos e temporadas (Fase 5).

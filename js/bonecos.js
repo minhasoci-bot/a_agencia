@@ -95,6 +95,8 @@
     jornal: [['KKKKKKKKKKKK', 'KwwwwwwwwwwK', 'KwrrrrrrrrwKKK', 'KwwwwwwwwwwKgK', 'KwKKKKwgggwKgK', 'KwKbbKwwwwwKgK', 'KwKbbKwgggwKgK', 'KwKKKKwwwwwKgK', 'KwwwwwwwwwwKgK', 'KwggggggggwKgK', 'KwwwwwwwwwwKK', 'KKKKKKKKKKKK'], { K: cor(TINTA), w: cor('#FFFFFF'), g: cor('#AEB9C6'), r: cor('#E2574C'), b: cor('#8CC4FF') }],
     relogio: [['....KKKKKK', '..KKwwwwwwKK', '.KwwwwKKwwwwK', '.KwwwwKKwwwwK', 'KwwwwwKKwwwwwK', 'KwwwwwKKwwwwwK', 'KwwwwwKKKKKwwK', 'KwwwwwKKKKKwwK', '.KwwwwwwwwwwK', '.KwwwwwwwwwwK', '..KKwwwwwwKK', '....KKKKKK'], { K: cor(TINTA), w: cor('#FFFFFF') }],
     tela: [['KKKKK....KKKKK', 'KwwwK....KwwwK', 'KwwK......KwwK', 'KwKwK....KwKwK', 'KK.KK....KK.KK', '', '', 'KK.KK....KK.KK', 'KwKwK....KwKwK', 'KwwK......KwwK', 'KwwwK....KwwwK', 'KKKKK....KKKKK'], { K: cor(TINTA), w: cor('#8CC4FF') }],
+    trofeu: [['..KKKKKKKKKK', 'KKKyYyyyyyoKKK', 'KoKyYyyyyyoKoK', 'KoKyYyyyyyoKoK', '.KKyYyyyyyoKK', '..KyYyyyyyoK', '...KyyyyyoK', '....KKyoKK', '.....KyoK', '....KKKKKK', '...KbbbbbbK', '...KKKKKKKK'], { K: cor('#6B3F00'), y: cor('#FFC93C'), Y: cor('#FFF0A8'), o: cor('#E39A12'), b: cor('#8A5526') }],
+    carta: [['KKKKKKKKKKKKKK', 'KwKwwwwwwwwKwK', 'KwwKwwwwwwKwwK', 'KwwwKwwwwKwwwK', 'KwwwwKKKKwwwwK', 'KwwwwwwwwwwwwK', 'KwwwwwwwwwwwwK', 'KwwwwwwwwwwwwK', 'KKKKKKKKKKKKKK'], { K: cor(TINTA), w: cor('#FFF3DC') }],
     volta: [['......KK', '.....KyK', '....KyyK', '...KyyyKKKKKKK', '..KyyyyyyyyyyK', '.KyyyyyyyyyyyK', '.KoyyyyyyyyyyK', '..KoyyoooooooK', '...KoyyKKKKKKK', '....KoyK', '.....KoK', '......KK'], { K: cor(TINTA), y: cor('#FFD35C'), o: cor('#E39A12') }]
   };
   const icone = nome => uma('icone' + nome, () => figura(...SOLTOS[nome]));

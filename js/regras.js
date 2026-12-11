@@ -1,111 +1,83 @@
-// Regras de "A agência". Funções puras: recebem o estado e a hora, devolvem o resultado.
-// Na rede de verdade quem calcula é o servidor; aqui roda na página, só para a prévia.
+// Regras de "A agência". Funções puras: recebem a configuração (config/jogo.json), o estado e a hora, e devolvem o
+// resultado. Quem decide é o servidor; a página usa as mesmas contas só para mostrar a previsão.
 (function (root) {
-  const HORA = 3600e3;
+  const MIN = 60e3, HORA = 60 * MIN;
   const ETAPAS = ['Briefing', 'Criação', 'Revisão', 'Aprovação'];
-  // entregas > 1 é contrato recorrente: depois da primeira, volta para a Criação.
-  const JOBS = [
-    { id: 'post', nome: 'Post para rede social', horas: 1, custo: 40, pecas: 12, valor: 8, nivel: 1, xp: 6, entregas: 1 },
-    { id: 'reels', nome: 'Roteiro de reels', horas: 3, custo: 110, pecas: 14, valor: 19, nivel: 1, xp: 12, entregas: 1 },
-    { id: 'news', nome: 'Newsletter', horas: 6, custo: 200, pecas: 16, valor: 30, nivel: 2, xp: 20, entregas: 1 },
-    { id: 'lp', nome: 'Landing page', horas: 10, custo: 330, pecas: 18, valor: 46, nivel: 3, xp: 30, entregas: 1 },
-    { id: 'trafego', nome: 'Gestão de tráfego', horas: 16, custo: 950, pecas: 16, valor: 50, nivel: 5, xp: 36, entregas: 3 },
-    { id: 'video', nome: 'Vídeo institucional', horas: 24, custo: 820, pecas: 20, valor: 102, nivel: 7, xp: 55, entregas: 1 },
-    { id: 'marca', nome: 'Identidade de marca', horas: 36, custo: 1300, pecas: 24, valor: 134, nivel: 9, xp: 80, entregas: 1 },
-    { id: 'lancamento', nome: 'Lançamento completo', horas: 48, custo: 2900, pecas: 22, valor: 84, nivel: 12, xp: 95, entregas: 4 }
-  ];
-  const PROBLEMAS = {
-    cafe: { nome: 'Acabou o café', acao: 'Passar um café', perda: 0.08 },
-    refacao: { nome: 'Cliente pediu refação', acao: 'Resolver a refação', perda: 0.1 },
-    reuniao: { nome: 'Reunião que podia ser um e-mail', acao: 'Cancelar a reunião', perda: 0.06 }
-  };
-  const GARANTIDO = 0.6;      // o dono nunca entrega menos que isso do job
-  const MULTA = 0.5;          // do valor da peça que a pessoa tentou pegar
-  const nivelDe = xp => 1 + Math.floor(Math.sqrt(xp / 25));
-  const xpDoNivel = nivel => 25 * (nivel - 1) ** 2;
-  const job = id => JOBS.find(item => item.id === id);
+  const entre = (v, a, b) => Math.max(a, Math.min(b, v));
+  const inteiro = v => Math.round(v + 1e-9); // 31,4999999 é 31,5
 
-  // sorteio(): número de 0 a 1. O servidor sorteia uma vez, ao aceitar o job, e guarda.
-  function aceitar(agencia, mesaId, jobId, agora, sorteio) {
-    const tipo = job(jobId), mesa = agencia.mesas[mesaId];
-    if (!tipo || !mesa) return { erro: 'Este job não existe.' };
-    if (mesa.job) return { erro: 'Esta mesa já está ocupada.' };
-    if (nivelDe(agencia.xp) < tipo.nivel) return { erro: `Este job abre no nível ${tipo.nivel}.` };
-    if (agencia.verba < tipo.custo) return { erro: 'A verba não cobre este job.' };
-    agencia.verba -= tipo.custo;
-    agencia.mesas[mesaId] = { job: jobId, inicio: agora, dura: tipo.horas * HORA, entrega: 1, levadas: {}, adiantou: {}, problemas: sortear(agora, tipo.horas * HORA, sorteio) };
-    return { ok: true };
+  /* ---------- catálogo ---------- */
+  const tarefa = (cfg, id) => cfg.profissoes.flatMap(p => p.tarefas).find(t => t.id === id);
+  const profissaoDa = (cfg, id) => cfg.profissoes.find(p => p.tarefas.some(t => t.id === id));
+  const item = (cfg, id) => cfg.itens.find(i => i.id === id);
+  const estagio = (cfg, n) => cfg.estagios[n - 1];
+
+  /* ---------- nível e energia ---------- */
+  const nivelDe = (cfg, xp) => 1 + Math.floor(Math.sqrt(xp / cfg.nivel.divisor));
+  const xpDoNivel = (cfg, nivel) => cfg.nivel.divisor * (nivel - 1) ** 2;
+  // em: até quando a energia já foi contada. Os minutos que sobram ficam para a próxima conta.
+  function energia(cfg, { valor, em }, agora) {
+    const { maxima, ganho, cadaMinutos } = cfg.energia, voltas = Math.max(0, Math.floor((agora - em) / (cadaMinutos * MIN))), novo = valor + voltas * ganho;
+    return novo >= maxima ? { valor: maxima, em: agora } : { valor: novo, em: em + voltas * cadaMinutos * MIN };
   }
-  function sortear(inicio, dura, sorteio) {
-    const tipos = Object.keys(PROBLEMAS), quantos = sorteio() < 0.55 ? 1 : 2;
-    return Array.from({ length: quantos }, (_, i) => ({
-      tipo: tipos[Math.floor(sorteio() * tipos.length) % tipos.length],
-      em: inicio + dura * (0.2 + 0.35 * i + 0.25 * sorteio()), resolvido: false
-    }));
+  const gastoDeEnergia = (cfg, t) => cfg.energia.faixas.find(([ate]) => ate === null || t.minutos <= ate)[1];
+
+  /* ---------- preparo ---------- */
+  // ids: os itens que contam, os equipamentos e os móveis que estão na sala.
+  function bonus(cfg, ids) {
+    const soma = chave => ids.reduce((s, id) => s + (item(cfg, id)?.efeito?.[chave] ?? 0), 0);
+    return { rapidez: Math.min(cfg.tetos.rapidez, soma('rapidez')), xp: Math.min(cfg.tetos.xp, soma('xp')), qualidade: Math.min(cfg.qualidade.tetoItens, soma('qualidade')) };
   }
+  const abordagem = (cfg, id) => cfg.abordagens.find(a => a.id === id);
+  const duracao = (cfg, t, qual, { rapidez = 0 }) => inteiro(t.minutos * MIN * abordagem(cfg, qual).tempo * (1 - rapidez));
+  // Por que esta pessoa não pode aceitar esta tarefa, ou null se pode.
+  function impede(cfg, t, p) {
+    if (!t.id.startsWith(p.profissao + '-')) return { codigo: 'OUTRA_PROFISSAO', mensagem: 'Esta tarefa é de outra profissão.' };
+    if (p.nivel < t.nivel) return { codigo: 'NIVEL_BAIXO', mensagem: `Abre no nível ${t.nivel}.` };
+    if (t.pede && !p.itens.includes(t.pede)) return { codigo: 'FALTA_ITEM', mensagem: `Precisa de ${item(cfg, t.pede).nome.toLowerCase()} na sala.` };
+    if (p.creditos < t.custo) return { codigo: 'SEM_CREDITOS', mensagem: 'Faltam créditos.' };
+    if (p.energia < gastoDeEnergia(cfg, t)) return { codigo: 'SEM_ENERGIA', mensagem: 'Falta energia.' };
+    return null;
+  }
+
+  /* ---------- produção ---------- */
+  function sortearProblemas(cfg, inicio, dura, sorteio) {
+    const tipos = Object.keys(cfg.problemas.tipos), minutos = dura / MIN;
+    const quantos = minutos <= cfg.problemas.semAteMinutos ? 0 : minutos <= cfg.problemas.umAteMinutos || sorteio() < 0.55 ? 1 : 2;
+    return Array.from({ length: quantos }, (_, i) => ({ tipo: tipos[Math.floor(sorteio() * tipos.length)], em: Math.round(inicio + dura * (0.2 + 0.35 * i + 0.25 * sorteio())), resolvido: false }));
+  }
+  const pendentes = (mesa, agora) => mesa.problemas.filter(p => !p.resolvido && p.em <= agora);
   function situacao(mesa, agora) {
-    if (!mesa || !mesa.job) return { fase: 'livre' };
-    const andou = Math.min(1, Math.max(0, (agora - mesa.inicio) / mesa.dura));
-    const problema = mesa.problemas.find(item => !item.resolvido && item.em <= agora);
+    if (!mesa) return { fase: 'livre' };
+    const andou = entre((agora - mesa.inicio) / mesa.dura, 0, 1);
     if (andou >= 1) return { fase: 'pronto', andou: 1, problema: null, falta: 0 };
-    return { fase: 'fazendo', andou, etapa: ETAPAS[Math.min(3, Math.floor(andou * 4))], problema, falta: mesa.dura - (agora - mesa.inicio) };
+    return { fase: 'fazendo', andou, etapa: ETAPAS[Math.min(3, Math.floor(andou * 4))], problema: pendentes(mesa, agora)[0] ?? null, falta: mesa.dura - (agora - mesa.inicio) };
   }
-  // Peças que sobraram para o dono: perdas por descuido e peças levadas, com piso garantido.
-  function rende(mesa, agora) {
-    const tipo = job(mesa.job), piso = Math.ceil(tipo.pecas * GARANTIDO);
-    const perda = mesa.problemas.filter(item => !item.resolvido && item.em <= agora).reduce((soma, item) => soma + PROBLEMAS[item.tipo].perda, 0);
-    const produzidas = Math.max(piso, Math.round(tipo.pecas * (1 - perda)));
-    const levadas = Object.values(mesa.levadas).reduce((a, b) => a + b, 0);
-    return { pecas: Math.max(piso, produzidas - levadas), livres: Math.max(0, produzidas - levadas - piso), piso };
+  // Quanto tempo um adiantamento corta agora.
+  const adianta = (cfg, mesa, agora) => Math.min(mesa.dura * cfg.adiantar.corte, cfg.adiantar.horas * HORA, situacao(mesa, agora).falta);
+  const precoDeAdiantar = (cfg, t) => Math.max(cfg.adiantar.minimo, inteiro(t.recompensa * cfg.adiantar.parte));
+
+  /* ---------- resultado ---------- */
+  // nivel: o da profissão. itens: o bônus dos itens. perdas: dos problemas sem cuidado. sorte: de 0 a 1.
+  function qualidade(cfg, { nivel, itens, abordagem: qual, perdas, sorte }) {
+    const q = cfg.qualidade;
+    return entre(inteiro(q.base + Math.min(q.tetoNivel, (nivel - 1) * q.porNivel) + Math.min(q.tetoItens, itens) + abordagem(cfg, qual).qualidade - perdas + (sorte * 2 - 1) * q.sorte), 0, 100);
   }
-  function resolver(agencia, mesaId, agora) {
-    const atual = situacao(agencia.mesas[mesaId], agora);
-    if (!atual.problema) return { erro: 'Não há nada para resolver aqui.' };
-    atual.problema.resolvido = true;
-    return { ok: true, tipo: atual.problema.tipo };
+  const perdas = (cfg, mesa, agora) => pendentes(mesa, Math.min(agora, mesa.inicio + mesa.dura)).reduce((s, p) => s + cfg.problemas.tipos[p.tipo].perda, 0);
+  function recompensa(cfg, t, nota, { xp = 0 }) {
+    const { minimo, maximo } = cfg.recompensa, q = cfg.qualidade;
+    return { creditos: inteiro(t.recompensa * (minimo + (maximo - minimo) * nota / 100)), xp: inteiro(t.xp * (1 + xp)), reputacao: nota < q.boa ? 0 : t.reputacao + (nota >= q.otima ? 1 : 0) };
   }
-  // Uma vez por etapa, como o adubo do jogo original: corta um quarto do tempo total, no máximo 2 horas.
-  function adiantar(agencia, mesaId, agora) {
-    const mesa = agencia.mesas[mesaId], atual = situacao(mesa, agora);
-    if (atual.fase !== 'fazendo') return { erro: 'Só dá para adiantar um job em andamento.' };
-    if (mesa.adiantou[atual.etapa]) return { erro: 'Esta etapa já foi adiantada.' };
-    const custo = Math.max(10, Math.round(job(mesa.job).custo * 0.15));
-    if (agencia.verba < custo) return { erro: 'A verba não cobre o adiantamento.' };
-    agencia.verba -= custo; mesa.adiantou[atual.etapa] = true;
-    mesa.inicio -= Math.min(mesa.dura / 4, 2 * HORA, atual.falta);
-    return { ok: true, custo };
+
+  /* ---------- a sala, em quadrados do piso ---------- */
+  const area = (cfg, { item: id, x, y, giro }) => { const [l, p] = item(cfg, id).tamanho; return giro ? [x, y, p, l] : [x, y, l, p]; };
+  const bate = ([x, y, l, p], [X, Y, L, P]) => x < X + L && X < x + l && y < Y + P && Y < y + p;
+  const ocupadas = (cfg, n) => [cfg.sala.porta, ...estagio(cfg, n).fixos, ...cfg.sala.estacoes.slice(0, estagio(cfg, n).estacoes)];
+  function cabe(cfg, n, postos, novo) {
+    if (!item(cfg, novo.item)?.tamanho || !Number.isInteger(novo.x) || !Number.isInteger(novo.y)) return false;
+    const a = area(cfg, novo), [x, y, l, p] = a;
+    return x >= 0 && y >= 0 && x + l <= cfg.sala.colunas && y + p <= cfg.sala.linhas && ![...ocupadas(cfg, n), ...postos.map(q => area(cfg, q))].some(b => bate(a, b));
   }
-  function entregar(agencia, mesaId, agora, sorteio) {
-    const mesa = agencia.mesas[mesaId];
-    if (situacao(mesa, agora).fase !== 'pronto') return { erro: 'O job ainda não está pronto.' };
-    const tipo = job(mesa.job), { pecas } = rende(mesa, agora), ganho = pecas * tipo.valor, antes = nivelDe(agencia.xp);
-    agencia.verba += ganho; agencia.xp += tipo.xp;
-    if (mesa.entrega < tipo.entregas) {
-      const dura = tipo.horas * HORA / 2;
-      Object.assign(mesa, { inicio: agora, dura, entrega: mesa.entrega + 1, levadas: {}, adiantou: {}, problemas: sortear(agora, dura, sorteio) });
-    } else agencia.mesas[mesaId] = { job: null };
-    return { ok: true, pecas, ganho, subiu: nivelDe(agencia.xp) > antes };
-  }
-  // Uma peça por pessoa em cada entrega, só do que passa do garantido. O cachorro pode flagrar.
-  function pegar(alvo, mesaId, visitante, agora, sorteio) {
-    const mesa = alvo.mesas[mesaId];
-    if (situacao(mesa, agora).fase !== 'pronto') return { erro: 'Só dá para pegar peça de job pronto.' };
-    if (mesa.levadas[visitante.id]) return { erro: 'Você já pegou uma peça deste job.' };
-    if (!rende(mesa, agora).livres) return { erro: 'O que sobrou é do dono. Passe outra hora.' };
-    const tipo = job(mesa.job);
-    if (alvo.cao && alvo.cao.ate > agora && sorteio() < alvo.cao.chance) {
-      const multa = Math.min(visitante.agencia.verba, Math.round(tipo.valor * MULTA));
-      visitante.agencia.verba -= multa; alvo.verba += multa;
-      return { flagrado: true, multa };
-    }
-    mesa.levadas[visitante.id] = 1; visitante.agencia.verba += tipo.valor; visitante.agencia.xp += 1;
-    return { ok: true, ganho: tipo.valor };
-  }
-  function ajudar(alvo, mesaId, visitante, agora) {
-    const feito = resolver(alvo, mesaId, agora);
-    if (feito.erro) return feito;
-    visitante.agencia.xp += 2; visitante.agencia.verba += 5;
-    return feito;
-  }
-  root.Agencia = { HORA, ETAPAS, JOBS, PROBLEMAS, GARANTIDO, job, nivelDe, xpDoNivel, aceitar, situacao, rende, resolver, adiantar, entregar, pegar, ajudar };
-})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+  root.Agencia = { MIN, HORA, ETAPAS, tarefa, profissaoDa, item, estagio, nivelDe, xpDoNivel, energia, gastoDeEnergia, bonus, abordagem, duracao, impede, sortearProblemas, situacao, adianta, precoDeAdiantar, qualidade, perdas, recompensa, area, cabe };
+})(globalThis);

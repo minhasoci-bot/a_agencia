@@ -1,0 +1,402 @@
+{
+  "versao": 1,
+  "inicio": {
+    "creditos": 150,
+    "energia": 100
+  },
+  "nivel": {
+    "divisor": 25
+  },
+  "energia": {
+    "maxima": 100,
+    "ganho": 5,
+    "cadaMinutos": 30,
+    "faixas": [
+      [5, 5],
+      [60, 10],
+      [null, 20]
+    ]
+  },
+  "qualidade": {
+    "base": 60,
+    "porNivel": 2,
+    "tetoNivel": 15,
+    "tetoItens": 10,
+    "sorte": 8,
+    "boa": 50,
+    "otima": 85
+  },
+  "recompensa": {
+    "minimo": 0.7,
+    "maximo": 1.2
+  },
+  "tetos": {
+    "rapidez": 0.2,
+    "xp": 0.1
+  },
+  "abordagens": [
+    { "id": "rapida", "nome": "Rápida", "tempo": 0.8, "qualidade": -10 },
+    { "id": "equilibrada", "nome": "Equilibrada", "tempo": 1, "qualidade": 0 },
+    { "id": "caprichada", "nome": "Caprichada", "tempo": 1.25, "qualidade": 10 }
+  ],
+  "problemas": {
+    "semAteMinutos": 10,
+    "umAteMinutos": 60,
+    "tipos": {
+      "cafe": {
+        "nome": "Acabou o café",
+        "acao": "Passar um café",
+        "perda": 8
+      },
+      "refacao": {
+        "nome": "Cliente pediu refação",
+        "acao": "Resolver a refação",
+        "perda": 10
+      },
+      "reuniao": {
+        "nome": "Reunião que podia ser um e-mail",
+        "acao": "Cancelar a reunião",
+        "perda": 6
+      }
+    }
+  },
+  "adiantar": {
+    "minimo": 5,
+    "parte": 0.15,
+    "corte": 0.25,
+    "horas": 2
+  },
+  "cafe": {
+    "energia": 15,
+    "cadaHoras": 4
+  },
+  "troca": {
+    "custo": 100
+  },
+  "ajuda": {
+    "xp": 2,
+    "creditos": 5,
+    "porDia": 10,
+    "porVizinhoPorDia": 3
+  },
+  "visita": { "xp": 1, "porDia": 5 },
+  "recados": { "maxLetras": 200, "porDia": 20, "porVizinhoPorDia": 3, "mostrar": 10 },
+  "denuncias": { "porDia": 5, "motivos": { "spam": "Spam", "ofensivo": "Ofensivo", "nome": "Nome impróprio", "outro": "Outro" } },
+  "social": { "vizinhosReais": 12, "avisos": 20, "bloqueios": 200 },
+  "ranking": { "tamanho": 20, "colaboracaoDias": 7 },
+  "conquistas": [
+    { "id": "primeira-entrega", "nome": "Primeiro projeto entregue", "conta": "task.claimed", "meta": 1, "creditos": 20 },
+    { "id": "dez-entregas", "nome": "10 projetos entregues", "conta": "task.claimed", "meta": 10, "creditos": 60 },
+    { "id": "cem-entregas", "nome": "100 projetos entregues", "conta": "task.claimed", "meta": 100, "creditos": 300 },
+    { "id": "primeiro-item", "nome": "Primeira compra para o escritório", "conta": "office.item_purchased", "meta": 1, "creditos": 10 },
+    { "id": "primeira-mudanca", "nome": "Escritório novo", "conta": "office.upgraded", "meta": 1, "creditos": 30 },
+    { "id": "primeira-ajuda", "nome": "Mão amiga", "conta": "social.help", "meta": 1, "creditos": 10 },
+    { "id": "bom-vizinho", "nome": "Bom vizinho: 25 ajudas", "conta": "social.help", "meta": 25, "creditos": 80 },
+    { "id": "visitante", "nome": "Conhece o bairro: 10 visitas", "conta": "social.visit", "meta": 10, "creditos": 20 },
+    { "id": "primeiro-recado", "nome": "Primeiro recado", "conta": "social.note", "meta": 1, "creditos": 5 }
+  ],
+  "limites": {
+    "jogadasPorMinuto": 60,
+    "itens": 60
+  },
+  "sala": {
+    "colunas": 22,
+    "linhas": 18,
+    "estacoes": [
+      [3, 2, 5, 5],
+      [8, 2, 6, 5],
+      [14, 2, 5, 5],
+      [3, 9, 5, 6],
+      [8, 9, 6, 6],
+      [14, 9, 5, 6]
+    ],
+    "porta": [0, 13, 2, 4]
+  },
+  "estagios": [
+    {
+      "nome": "Quarto improvisado",
+      "estacoes": 1,
+      "nivel": 1,
+      "custo": 0,
+      "fixos": [
+        [0, 5, 3, 6],
+        [0, 3, 2, 2],
+        [1, 1, 1, 1]
+      ]
+    },
+    {
+      "nome": "Home office",
+      "estacoes": 2,
+      "nivel": 3,
+      "custo": 350,
+      "fixos": []
+    },
+    {
+      "nome": "Sala comercial",
+      "estacoes": 4,
+      "nivel": 7,
+      "custo": 2000,
+      "fixos": [
+        [0, 7, 3, 5]
+      ]
+    },
+    {
+      "nome": "Escritório pequeno",
+      "estacoes": 6,
+      "nivel": 12,
+      "custo": 6000,
+      "fixos": [
+        [0, 7, 3, 5]
+      ]
+    }
+  ],
+  "profissoes": [
+    {
+      "id": "designer",
+      "nome": "Designer",
+      "resumo": "Peças, identidades e interfaces",
+      "tela": "arte",
+      "tarefas": [
+        { "id": "designer-banner", "nome": "Ajustar banner", "minutos": 3, "custo": 5, "recompensa": 18, "xp": 4, "reputacao": 1, "nivel": 1 },
+        { "id": "designer-post", "nome": "Criar post", "minutos": 15, "custo": 12, "recompensa": 45, "xp": 10, "reputacao": 1, "nivel": 1 },
+        { "id": "designer-carrossel", "nome": "Carrossel de 5 páginas", "minutos": 30, "custo": 25, "recompensa": 90, "xp": 20, "reputacao": 2, "nivel": 2 },
+        { "id": "designer-apresentacao", "nome": "Apresentação comercial", "minutos": 60, "custo": 50, "recompensa": 180, "xp": 40, "reputacao": 3, "nivel": 3 },
+        { "id": "designer-identidade", "nome": "Identidade visual", "minutos": 180, "custo": 100, "recompensa": 360, "xp": 85, "reputacao": 5, "nivel": 5 },
+        { "id": "designer-landing", "nome": "Landing page", "minutos": 360, "custo": 180, "recompensa": 620, "xp": 140, "reputacao": 8, "nivel": 7 }
+      ]
+    },
+    {
+      "id": "social",
+      "nome": "Social media",
+      "resumo": "Pautas, legendas e comunidade",
+      "tela": "texto",
+      "tarefas": [
+        { "id": "social-legenda", "nome": "Escrever legenda", "minutos": 3, "custo": 3, "recompensa": 15, "xp": 4, "reputacao": 1, "nivel": 1 },
+        { "id": "social-pauta", "nome": "Montar pauta", "minutos": 15, "custo": 10, "recompensa": 40, "xp": 10, "reputacao": 1, "nivel": 1 },
+        { "id": "social-calendario", "nome": "Calendário semanal", "minutos": 30, "custo": 22, "recompensa": 85, "xp": 20, "reputacao": 2, "nivel": 2 },
+        { "id": "social-relatorio", "nome": "Relatório de conteúdo", "minutos": 60, "custo": 35, "recompensa": 150, "xp": 35, "reputacao": 3, "nivel": 3 },
+        { "id": "social-planejamento", "nome": "Planejamento mensal", "minutos": 120, "custo": 60, "recompensa": 230, "xp": 55, "reputacao": 5, "nivel": 5 },
+        { "id": "social-canal", "nome": "Estratégia de canal", "minutos": 240, "custo": 120, "recompensa": 480, "xp": 110, "reputacao": 8, "nivel": 7 }
+      ]
+    },
+    {
+      "id": "trafego",
+      "nome": "Gestor de tráfego",
+      "resumo": "Campanhas, testes e números",
+      "tela": "grafico",
+      "tarefas": [
+        { "id": "trafego-revisar", "nome": "Revisar anúncio", "minutos": 5, "custo": 5, "recompensa": 20, "xp": 5, "reputacao": 1, "nivel": 1 },
+        { "id": "trafego-configurar", "nome": "Configurar campanha", "minutos": 30, "custo": 25, "recompensa": 100, "xp": 22, "reputacao": 1, "nivel": 1 },
+        { "id": "trafego-metricas", "nome": "Analisar métricas", "minutos": 45, "custo": 30, "recompensa": 130, "xp": 30, "reputacao": 2, "nivel": 2 },
+        { "id": "trafego-teste-ab", "nome": "Teste A/B", "minutos": 120, "custo": 65, "recompensa": 260, "xp": 60, "reputacao": 3, "nivel": 3 },
+        { "id": "trafego-otimizacao", "nome": "Otimização semanal", "minutos": 180, "custo": 90, "recompensa": 380, "xp": 85, "reputacao": 5, "nivel": 5 },
+        { "id": "trafego-midia", "nome": "Plano de mídia", "minutos": 300, "custo": 150, "recompensa": 600, "xp": 130, "reputacao": 8, "nivel": 7 }
+      ]
+    },
+    {
+      "id": "copy",
+      "nome": "Copywriter",
+      "resumo": "Anúncios, roteiros e páginas de vendas",
+      "tela": "texto",
+      "tarefas": [
+        { "id": "copy-chamada", "nome": "Escrever chamada", "minutos": 3, "custo": 3, "recompensa": 15, "xp": 4, "reputacao": 1, "nivel": 1 },
+        { "id": "copy-anuncio", "nome": "Texto de anúncio", "minutos": 15, "custo": 12, "recompensa": 50, "xp": 11, "reputacao": 1, "nivel": 1 },
+        { "id": "copy-roteiro", "nome": "Roteiro curto", "minutos": 30, "custo": 20, "recompensa": 85, "xp": 20, "reputacao": 2, "nivel": 2 },
+        { "id": "copy-emails", "nome": "Sequência de e-mails", "minutos": 120, "custo": 55, "recompensa": 220, "xp": 50, "reputacao": 3, "nivel": 3 },
+        { "id": "copy-vendas", "nome": "Página de vendas", "minutos": 240, "custo": 110, "recompensa": 450, "xp": 100, "reputacao": 5, "nivel": 5 },
+        { "id": "copy-lancamento", "nome": "Campanha de lançamento", "minutos": 360, "custo": 170, "recompensa": 700, "xp": 150, "reputacao": 8, "nivel": 7 }
+      ]
+    },
+    {
+      "id": "video",
+      "nome": "Editor de vídeo",
+      "resumo": "Vídeos curtos, animação e acabamento",
+      "tela": "video",
+      "tarefas": [
+        { "id": "video-corte", "nome": "Corte simples", "minutos": 5, "custo": 5, "recompensa": 22, "xp": 5, "reputacao": 1, "nivel": 1 },
+        { "id": "video-legendas", "nome": "Legendas e acabamento", "minutos": 20, "custo": 15, "recompensa": 65, "xp": 15, "reputacao": 1, "nivel": 1 },
+        { "id": "video-reel", "nome": "Reel editado", "minutos": 30, "custo": 25, "recompensa": 100, "xp": 22, "reputacao": 2, "nivel": 2 },
+        { "id": "video-institucional", "nome": "Vídeo institucional", "minutos": 180, "custo": 100, "recompensa": 420, "xp": 95, "reputacao": 3, "nivel": 3 },
+        { "id": "video-motion", "nome": "Motion de campanha", "minutos": 240, "custo": 130, "recompensa": 520, "xp": 115, "reputacao": 5, "nivel": 5 },
+        { "id": "video-pacote", "nome": "Pacote de vídeos", "minutos": 360, "custo": 180, "recompensa": 720, "xp": 155, "reputacao": 8, "nivel": 7 }
+      ]
+    },
+    {
+      "id": "dev",
+      "nome": "Desenvolvedor",
+      "resumo": "Sites, integrações e automações",
+      "tela": "pagina",
+      "tarefas": [
+        { "id": "dev-componente", "nome": "Corrigir componente", "minutos": 10, "custo": 8, "recompensa": 35, "xp": 8, "reputacao": 1, "nivel": 1 },
+        { "id": "dev-formulario", "nome": "Ajustar formulário", "minutos": 20, "custo": 15, "recompensa": 70, "xp": 16, "reputacao": 1, "nivel": 1 },
+        { "id": "dev-integrar", "nome": "Integrar ferramenta", "minutos": 60, "custo": 45, "recompensa": 190, "xp": 42, "reputacao": 2, "nivel": 2 },
+        { "id": "dev-automacao", "nome": "Automação", "minutos": 180, "custo": 100, "recompensa": 430, "xp": 95, "reputacao": 3, "nivel": 3, "pede": "servidor" },
+        { "id": "dev-landing", "nome": "Criar landing page", "minutos": 240, "custo": 130, "recompensa": 520, "xp": 115, "reputacao": 5, "nivel": 5 },
+        { "id": "dev-web", "nome": "Projeto web completo", "minutos": 480, "custo": 250, "recompensa": 1000, "xp": 210, "reputacao": 8, "nivel": 7, "pede": "servidor" }
+      ]
+    },
+    {
+      "id": "estrategia",
+      "nome": "Estrategista",
+      "resumo": "Pesquisa, posicionamento e planos",
+      "tela": "grafico",
+      "tarefas": [
+        { "id": "estrategia-pesquisa", "nome": "Pesquisa rápida", "minutos": 10, "custo": 8, "recompensa": 35, "xp": 8, "reputacao": 1, "nivel": 1 },
+        { "id": "estrategia-diagnostico", "nome": "Diagnóstico inicial", "minutos": 30, "custo": 25, "recompensa": 100, "xp": 22, "reputacao": 1, "nivel": 1 },
+        { "id": "estrategia-concorrentes", "nome": "Análise de concorrentes", "minutos": 60, "custo": 40, "recompensa": 170, "xp": 38, "reputacao": 2, "nivel": 2 },
+        { "id": "estrategia-plano", "nome": "Plano de conteúdo", "minutos": 120, "custo": 65, "recompensa": 270, "xp": 60, "reputacao": 3, "nivel": 3 },
+        { "id": "estrategia-posicionamento", "nome": "Posicionamento", "minutos": 240, "custo": 130, "recompensa": 520, "xp": 115, "reputacao": 5, "nivel": 5 },
+        { "id": "estrategia-lancamento", "nome": "Estratégia de lançamento", "minutos": 360, "custo": 180, "recompensa": 750, "xp": 160, "reputacao": 8, "nivel": 7 }
+      ]
+    },
+    {
+      "id": "atendimento",
+      "nome": "Atendimento",
+      "resumo": "Clientes, prazos e projetos",
+      "tela": "texto",
+      "tarefas": [
+        { "id": "atendimento-briefing", "nome": "Organizar briefing", "minutos": 5, "custo": 4, "recompensa": 20, "xp": 5, "reputacao": 1, "nivel": 1 },
+        { "id": "atendimento-status", "nome": "Atualizar status", "minutos": 10, "custo": 6, "recompensa": 30, "xp": 7, "reputacao": 1, "nivel": 1 },
+        { "id": "atendimento-demanda", "nome": "Distribuir demanda", "minutos": 20, "custo": 12, "recompensa": 60, "xp": 14, "reputacao": 2, "nivel": 2 },
+        { "id": "atendimento-reuniao", "nome": "Reunião de alinhamento", "minutos": 30, "custo": 20, "recompensa": 90, "xp": 20, "reputacao": 3, "nivel": 3 },
+        { "id": "atendimento-projeto", "nome": "Gerenciar projeto", "minutos": 120, "custo": 60, "recompensa": 250, "xp": 55, "reputacao": 5, "nivel": 5 },
+        { "id": "atendimento-campanha", "nome": "Coordenar campanha", "minutos": 240, "custo": 120, "recompensa": 500, "xp": 110, "reputacao": 8, "nivel": 7 }
+      ]
+    }
+  ],
+  "itens": [
+    { "id": "planta", "nome": "Costela-de-adão", "raridade": "básico", "preco": 35, "nivel": 1, "tamanho": [2, 2], "diz": "Decoração" },
+    { "id": "espada", "nome": "Espada-de-são-jorge", "raridade": "básico", "preco": 30, "nivel": 1, "tamanho": [2, 2], "diz": "Decoração" },
+    { "id": "pufe", "nome": "Pufe", "raridade": "básico", "preco": 60, "nivel": 1, "tamanho": [2, 2], "diz": "Decoração" },
+    { "id": "caixas", "nome": "Caixas de mudança", "raridade": "básico", "preco": 15, "nivel": 1, "tamanho": [2, 2], "diz": "Decoração" },
+    { "id": "cafeteira", "nome": "Cafeteira", "raridade": "básico", "preco": 120, "nivel": 2, "tamanho": [4, 2], "diz": "Um café a cada 4 h: mais 15 de energia", "gira": true, "acao": "cafe" },
+    {
+      "id": "estante",
+      "nome": "Estante de livros",
+      "raridade": "básico",
+      "preco": 180,
+      "nivel": 2,
+      "tamanho": [4, 2],
+      "diz": "Mais 5% de XP",
+      "gira": true,
+      "efeito": {
+        "xp": 0.05
+      },
+      "unico": true
+    },
+    { "id": "mesinha", "nome": "Mesinha de centro", "raridade": "básico", "preco": 80, "nivel": 2, "tamanho": [3, 2], "diz": "Decoração", "gira": true },
+    { "id": "bebedouro", "nome": "Bebedouro", "raridade": "básico", "preco": 90, "nivel": 2, "tamanho": [2, 2], "diz": "Decoração" },
+    { "id": "mascote", "nome": "Cachorro caramelo", "raridade": "intermediário", "preco": 250, "nivel": 3, "tamanho": [3, 3], "diz": "O Pastel vem morar com você", "unico": true },
+    { "id": "sofa", "nome": "Sofá", "raridade": "intermediário", "preco": 220, "nivel": 3, "tamanho": [3, 5], "diz": "Decoração", "gira": true },
+    { "id": "arquivo", "nome": "Arquivo", "raridade": "básico", "preco": 110, "nivel": 3, "tamanho": [2, 2], "diz": "Decoração", "gira": true },
+    { "id": "palmeira", "nome": "Palmeira", "raridade": "intermediário", "preco": 140, "nivel": 3, "tamanho": [2, 2], "diz": "Decoração" },
+    { "id": "geladeira", "nome": "Geladeira vermelha", "raridade": "intermediário", "preco": 320, "nivel": 4, "tamanho": [2, 2], "diz": "Decoração", "gira": true },
+    {
+      "id": "impressora",
+      "nome": "Impressora",
+      "raridade": "intermediário",
+      "preco": 260,
+      "nivel": 4,
+      "tamanho": [3, 2],
+      "diz": "Mais 2 de qualidade",
+      "gira": true,
+      "efeito": {
+        "qualidade": 2
+      },
+      "unico": true
+    },
+    { "id": "cofre", "nome": "Cofre", "raridade": "intermediário", "preco": 300, "nivel": 4, "tamanho": [2, 2], "diz": "Abre o seu extrato", "gira": true, "acao": "extrato" },
+    {
+      "id": "servidor",
+      "nome": "Servidor",
+      "raridade": "profissional",
+      "preco": 480,
+      "nivel": 3,
+      "tamanho": [2, 2],
+      "diz": "Libera tarefas técnicas",
+      "gira": true,
+      "efeito": {
+        "rapidez": 0.03
+      },
+      "unico": true
+    },
+    { "id": "aquario", "nome": "Aquário", "raridade": "profissional", "preco": 600, "nivel": 6, "tamanho": [4, 2], "diz": "Decoração", "gira": true },
+    { "id": "fliper", "nome": "Fliperama", "raridade": "premium", "preco": 850, "nivel": 8, "tamanho": [2, 2], "diz": "Decoração", "gira": true },
+    { "id": "trofeus", "nome": "Troféus", "raridade": "premium", "preco": 1200, "nivel": 10, "tamanho": [4, 2], "diz": "Decoração", "gira": true },
+    { "id": "estatua", "nome": "Estátua dourada", "raridade": "lendário", "preco": 3000, "nivel": 12, "tamanho": [2, 2], "diz": "Decoração", "gira": true },
+    {
+      "id": "cadeira-boa",
+      "nome": "Cadeira confortável",
+      "raridade": "básico",
+      "preco": 140,
+      "nivel": 2,
+      "tamanho": null,
+      "diz": "Mais 3 de qualidade",
+      "efeito": {
+        "qualidade": 3
+      },
+      "unico": true
+    },
+    {
+      "id": "computador-2",
+      "nome": "Computador intermediário",
+      "raridade": "intermediário",
+      "preco": 300,
+      "nivel": 3,
+      "tamanho": null,
+      "diz": "Tarefas 5% mais rápidas",
+      "efeito": {
+        "rapidez": 0.05
+      },
+      "unico": true
+    },
+    {
+      "id": "monitor",
+      "nome": "Monitor extra",
+      "raridade": "intermediário",
+      "preco": 280,
+      "nivel": 5,
+      "tamanho": null,
+      "diz": "Mais 4 de qualidade",
+      "efeito": {
+        "qualidade": 4
+      },
+      "unico": true
+    },
+    {
+      "id": "computador-3",
+      "nome": "Computador profissional",
+      "raridade": "profissional",
+      "preco": 900,
+      "nivel": 6,
+      "tamanho": null,
+      "diz": "Mais 5% de rapidez",
+      "efeito": {
+        "rapidez": 0.05
+      },
+      "unico": true,
+      "pede": "computador-2"
+    },
+    {
+      "id": "computador-4",
+      "nome": "Computador premium",
+      "raridade": "premium",
+      "preco": 2500,
+      "nivel": 10,
+      "tamanho": null,
+      "diz": "Mais 5% de rapidez",
+      "efeito": {
+        "rapidez": 0.05
+      },
+      "unico": true,
+      "pede": "computador-3"
+    }
+  ],
+  "vizinhos": [
+    { "id": "nando", "nome": "Nando", "profissao": "video", "xp": 910, "estagio": 3, "tarefas": ["video-institucional", "video-reel", "video-legendas", "video-motion"], "itens": [["estante", 5, 0, 0], ["cafeteira", 10, 0, 0], ["geladeira", 20, 0, 0], ["sofa", 0, 2, 0], ["planta", 20, 3, 0], ["mascote", 9, 15, 0]] },
+    { "id": "caio", "nome": "Caio", "profissao": "trafego", "xp": 420, "estagio": 2, "tarefas": ["trafego-teste-ab", "trafego-configurar"], "itens": [["sofa", 0, 4, 0], ["cafeteira", 4, 0, 0], ["espada", 0, 10, 0], ["mesinha", 10, 15, 0]] },
+    { "id": "malu", "nome": "Malu", "profissao": "copy", "xp": 260, "estagio": 2, "tarefas": ["copy-emails", "copy-roteiro"], "itens": [["estante", 4, 0, 0], ["planta", 20, 4, 0], ["pufe", 12, 14, 0]] },
+    { "id": "gui", "nome": "Gui", "profissao": "designer", "xp": 130, "estagio": 2, "tarefas": ["designer-apresentacao", "designer-carrossel"], "itens": [["espada", 20, 1, 0], ["pufe", 6, 14, 0]] },
+    { "id": "leo", "nome": "Léo", "profissao": "dev", "xp": 60, "estagio": 1, "tarefas": ["dev-formulario"], "itens": [["caixas", 18, 4, 0]] }
+  ]
+}
