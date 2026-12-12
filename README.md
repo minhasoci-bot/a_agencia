@@ -5,16 +5,37 @@ errado e entrega. Roda sozinho e foi feito para abrir num iframe dentro do graao
 
 ## Rodar
 
-Precisa só do Node. Não há nada para instalar.
+Precisa do Node 24 ou mais novo. Na primeira vez, instale as duas dependências (o cliente do Postgres e o PGlite):
+
+```powershell
+npm install
+```
 
 ```powershell
 npm start
 ```
 
+Sem `DATABASE_URL`, o jogo guarda tudo num Postgres local (PGlite) em `dados/pglite`. Com ela, usa esse banco.
+
 - Jogo: http://localhost:4180
 - Jogo dentro de um iframe de exemplo: http://localhost:4180/exemplo-iframe.html
 
-Testes das regras e do desenho: `npm test`.
+Testes das regras e do desenho: `npm test`. Eles rodam no PGlite, um esquema novo por partida. Para rodar contra um
+Postgres de verdade, ponha a URL dele em `AGENCIA_TESTE_DB`.
+
+## Publicar na Vercel
+
+A Vercel serve as páginas (`publico/`, montada por `npm run publicar`) e uma função (`api/jogo.mjs`) com todas as rotas
+`/api/v1/game/*` (veja `vercel.json`). O banco é o Postgres do Supabase, no esquema `agencia` do projeto
+"graao — rede social", fechado para a API pública do Supabase.
+
+Variáveis de ambiente da Vercel:
+
+- `DATABASE_URL`: a conexão do Supabase pelo pooler, modo transação (porta 6543). Fica em Connect, no painel do projeto.
+- `GRAAO_AUTH_SECRET`: a chave do SSO com o graao. Sem ela, ninguém entra (fora do modo local não existe entrada só pelo nome).
+- `GRAAO_FRAME_ANCESTORS` (opcional): quem pode abrir o jogo num iframe.
+
+Migração nova: `npm run migrar` com a `DATABASE_URL` de produção, antes de publicar o código que precisa dela.
 
 ## O que tem aqui
 
@@ -22,11 +43,14 @@ Testes das regras e do desenho: `npm test`.
 |---|---|
 | `index.html` | A página do jogo, a que o iframe abre |
 | `config/jogo.json` | Catálogo de profissões, tarefas, itens, estágios e parâmetros |
-| `servidor/banco.mjs` | Banco SQLite (`node:sqlite`) e migrações automáticas |
+| `servidor/banco.mjs` | Banco Postgres (Supabase ou PGlite), transações e migrações |
+| `servidor/banco-worker.mjs` | O cliente do Postgres, num worker: o domínio espera cada consulta sem virar assíncrono |
+| `api/jogo.mjs`, `vercel.json` | A função da Vercel com as rotas do jogo |
+| `scripts/` | `publicar.mjs` (monta `publico/`) e `migrar.mjs` (aplica as migrações) |
 | `servidor/jogo.mjs` | Orquestração de domínio, transações e idempotência |
 | `servidor/http.mjs` | Servidor HTTP, sessões, SSO HMAC, rate limit e `/api/v1/game/*` |
 | `servidor/dominio/` | Módulos: `carreira`, `carteira` (livro-razão), `tarefas`, `escritorio`, `social`, `conquistas`, `ranking`, `agencias`, `visual` |
-| `servidor/migracoes/` | Migrações SQL versionadas (`001-freelancer.sql`, `002-social.sql`) |
+| `servidor/migracoes/` | Migrações SQL do Postgres, numeradas (`001-freelancer.sql` a `005-contratos.sql`) |
 | `js/regras.js` | Regras puras compartilhadas entre servidor e prévia do navegador |
 | `js/dados.js` | Aparências de personagens e equipe das estações |
 | `js/pixel.js` | O motor do desenho: pixel art isométrica calculada ponto a ponto |
@@ -104,7 +128,7 @@ Em outra página qualquer, use `js/incorporar.js`, como em `exemplo-iframe.html`
 
 ### Fase 1 — MVP Freelancer
 
-- **Persistência e economia no servidor:** SQLite em `dados/a-agencia.sqlite` (configurável por `AGENCIA_DB`) com livro-razão imutável (`game_ledger_transactions`, `game_ledger_entries`), sessões (`game_sessions`), idempotência (`game_requests`) e trilha de auditoria (`game_audit_logs`).
+- **Persistência e economia no servidor:** Postgres (Supabase em produção, PGlite em `dados/pglite` no computador) com livro-razão imutável (`game_ledger_transactions`, `game_ledger_entries`), sessões (`game_sessions`), idempotência (`game_requests`) e trilha de auditoria (`game_audit_logs`).
 - **API `/api/v1/game/*`:** autenticação local (`/auth/local`) ou SSO assinado com HMAC (`/auth/graao` via `GRAAO_AUTH_SECRET`), `bootstrap`, escolha/troca de profissão, tarefas com abordagem/problemas/adiantamento/entrega, loja/estoque/posicionamento/ampliação/café e ajuda a vizinhos, além de `health` e rate limit por minuto.
 - **Segurança no iframe:** cabeçalho `Content-Security-Policy: frame-ancestors ...` configurável por `GRAAO_FRAME_ANCESTORS` e handshake `postMessage` (`GAME_READY`, `REQUEST_AUTH`, `AUTH_RESULT`, `HOST_THEME_CHANGED`, `HOST_SESSION_EXPIRED`).
 - O botão de avançar 1 hora só é habilitado em modo local (`NODE_ENV !== 'production'` e sem `GRAAO_AUTH_SECRET`).

@@ -255,7 +255,7 @@ export const comandos = {
     }
     const perda = Math.round(def.reputacao * K(c).desistir.reputacao);
     c.banco.prepare(`update game_contract_instances set status = 'abandoned', delivered_at = ? where id = ?`).run(c.agora, k.id);
-    c.banco.prepare('update game_agencies set reputation = max(0, reputation - ?) where id = ?').run(perda, a.id);
+    c.banco.prepare('update game_agencies set reputation = greatest(0, reputation - ?) where id = ?').run(perda, a.id);
     registrar(c, 'contract.abandoned', `A ${a.name} desistiu de ${def.titulo} e perdeu ${perda} de reputação.`, { contrato: k.id, perda });
     avisarEquipe(c, a.id, 'contract.abandoned', `A ${a.name} desistiu de ${def.titulo}.`, { contrato: k.id });
     return { perda };
@@ -277,7 +277,7 @@ export function comPainel(c, painel) {
   if (!painel) return null;
   arrumar(c, painel.id);
   const gere = painel.permissoes.includes('contratos.gerir');
-  const lista = c.banco.prepare(`select * from game_contract_instances where agency_id = ? and (status = 'active' or id in (select id from game_contract_instances where agency_id = ? and status != 'active' order by delivered_at desc limit 5)) order by status = 'active' desc, coalesce(delivered_at, accepted_at) desc`).all(painel.id, painel.id);
+  const lista = c.banco.prepare(`select * from game_contract_instances where agency_id = ? and (status = 'active' or id in (select id from game_contract_instances where agency_id = ? and status != 'active' order by delivered_at desc nulls last limit 5)) order by status = 'active' desc, coalesce(delivered_at, accepted_at) desc`).all(painel.id, painel.id);
   const contratos = lista.map(k => {
     const def = doCatalogo(c, k.catalog_contract_id), etapas = etapasDe(c, k, def, gere), nota = c.banco.prepare('select score from game_contract_reviews where contract_id = ?').get(k.id)?.score ?? null;
     return { id: k.id, contrato: def.id, titulo: def.titulo, cliente: k.client_name, valor: k.value, status: k.status, aceito: k.accepted_at, prazo: k.deadline_at, entregue: k.delivered_at, pago: k.paid_amount, nota, reputacao: def.reputacao, etapas, pronto: etapas.every(e => e.status === 'done') };

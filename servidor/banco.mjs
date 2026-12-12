@@ -51,7 +51,7 @@ function traduzir(sql, args) {
 const REPETIR = new Set(['40001', '40P01']);
 
 class Banco {
-  constructor(w, esquema) { this.w = w; this.esquema = esquema; this.emTransacao = false; this.fechado = false; }
+  constructor(w, esquema) { this.w = w; this.esquema = esquema; this.dividido = esquema.startsWith('teste_'); this.emTransacao = false; this.fechado = false; }
   sql(texto, params = [], varias = false) {
     if (this.fechado) throw new Error('O banco já foi fechado.');
     if (this.emTransacao) return chamar(this.w, { texto, params, varias });
@@ -74,7 +74,7 @@ class Banco {
     if (this.fechado) return;
     this.fechado = true;
     // O banco numa pasta fecha de verdade, para poder abrir de novo; o da memória é dividido entre os testes.
-    if (this.w.destino !== ':memory:') { chamar(this.w, { fechar: true }); this.w.worker.terminate(); workers.delete(this.w.destino); }
+    if (!this.dividido) { chamar(this.w, { fechar: true }); this.w.worker.terminate(); workers.delete(this.w.destino); }
   }
 }
 
@@ -105,8 +105,9 @@ export function migrar(banco) {
 }
 
 // destino: uma URL postgres://, uma pasta do PGlite ou ":memory:" (cada abertura ganha um esquema novo, vazio).
+// Nos testes, AGENCIA_TESTE_DB troca o PGlite da memória por um Postgres de verdade (um esquema novo por abertura).
 export function abrir(destino, { esquema = 'agencia', migracoes = true } = {}) {
-  if (destino === ':memory:') esquema = `teste_${process.pid}_${++esquemas}`;
+  if (destino === ':memory:') { esquema = `teste_${process.pid}_${++esquemas}`; destino = process.env.AGENCIA_TESTE_DB || destino; }
   if (!/^[a-z_][a-z0-9_]*$/.test(esquema)) throw new Error('Nome de esquema inválido.');
   const banco = new Banco(workerPara(destino), esquema);
   if (migracoes) migrar(banco);
