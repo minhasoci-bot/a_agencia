@@ -48,7 +48,7 @@ export function vizinhos(c) {
     select p.* from game_profiles p
     where p.id != ? and p.primary_profession is not null and p.public_office = 1
       and not exists (select 1 from game_blocks b where (b.player_id = ? and b.blocked_player_id = p.id) or (b.player_id = p.id and b.blocked_player_id = ?))
-    order by (select max(id) from game_audit_logs a where a.player_id = p.id) desc
+    order by (select max(id) from game_audit_logs a where a.player_id = p.id) desc nulls last
     limit ?`).all(c.id, c.id, c.id, c.cfg.social.vizinhosReais);
   return [
     ...reais.map(p => ({
@@ -72,7 +72,7 @@ export function recadosDe(c, dono) {
     select n.id, n.text texto, n.created_at em, n.author_player_id autor, a.display_name_snapshot nome from game_notes n join game_profiles a on a.id = n.author_player_id
     where n.office_player_id = ? and n.removed_at is null
       and not exists (select 1 from game_blocks b where b.player_id = ? and b.blocked_player_id = n.author_player_id)
-    order by n.created_at desc, n.rowid desc limit ?`).all(dono, c.id, c.cfg.recados.mostrar)
+    order by n.created_at desc, n.seq desc limit ?`).all(dono, c.id, c.cfg.recados.mostrar)
     .map(n => ({ id: n.id, texto: n.texto, em: n.em, autor: { id: n.autor, nome: n.nome }, meu: n.autor === c.id, apaga: n.autor === c.id || dono === c.id }));
 }
 

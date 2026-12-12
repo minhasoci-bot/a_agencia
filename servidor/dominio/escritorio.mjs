@@ -4,7 +4,7 @@ import { R, exige, perfilDe, registrar } from './base.mjs';
 import { lancar } from './carteira.mjs';
 import { mudarEnergia } from './carreira.mjs';
 
-export const itens = (c, quem = c.id) => c.banco.prepare('select i.id, i.item_id item, p.position_x x, p.position_y y, p.rotation giro from game_player_inventory i left join game_office_placements p on p.inventory_item_id = i.id where i.player_id = ? order by i.acquired_at, i.rowid').all(quem).map(x => ({ ...x }));
+export const itens = (c, quem = c.id) => c.banco.prepare('select i.id, i.item_id item, p.position_x x, p.position_y y, p.rotation giro from game_player_inventory i left join game_office_placements p on p.inventory_item_id = i.id where i.player_id = ? order by i.acquired_at, i.seq').all(quem).map(x => ({ ...x }));
 const postos = c => itens(c).filter(i => i.x !== null);
 // Contam os equipamentos de mesa e os móveis que estão na sala.
 export const idsQueContam = c => itens(c).filter(i => i.x !== null || !R.item(c.cfg, i.item)?.tamanho).map(i => i.item);
@@ -38,7 +38,7 @@ export const comandos = {
     const i = meu(c, id), outros = postos(c).filter(p => p.id !== id);
     if (giro === 1 && !R.item(c.cfg, i.item).gira) giro = 0;
     exige((giro === 0 || giro === 1) && R.cabe(c.cfg, perfilDe(c).office_level, outros, { item: i.item, x, y, giro }), 'NAO_CABE', 'Não cabe neste lugar.');
-    c.banco.prepare('insert into game_office_placements (inventory_item_id, position_x, position_y, rotation) values (?, ?, ?, ?) on conflict do update set position_x = excluded.position_x, position_y = excluded.position_y, rotation = excluded.rotation').run(id, x, y, giro);
+    c.banco.prepare('insert into game_office_placements (inventory_item_id, position_x, position_y, rotation) values (?, ?, ?, ?) on conflict (inventory_item_id) do update set position_x = excluded.position_x, position_y = excluded.position_y, rotation = excluded.rotation').run(id, x, y, giro);
     registrar(c, 'office.item_placed', null, { item: i.item, x, y, giro });
   },
   guardar(c, { id }) {

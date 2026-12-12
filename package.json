@@ -5,6 +5,15 @@
   "description": "A agência, o jogo da rede social do graao",
   "scripts": {
     "start": "node servidor.mjs",
-    "test": "node --test testes/*.test.mjs"
+    "test": "node --test testes/*.test.mjs",
+    "migrar": "node scripts/migrar.mjs",
+    "publicar": "node scripts/publicar.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "postgres": "^4.3.0"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

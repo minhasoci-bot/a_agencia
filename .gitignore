@@ -1,3 +1,5 @@
 dados/
 .gstack/
 .claude/launch.json
+node_modules/
+publico/

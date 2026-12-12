@@ -172,8 +172,8 @@ test('o banco recusa saldo negativo', () => {
 
 test('se a jogada falha no meio, nada fica gravado', () => {
   const p = partida(), id = p.comeca(), antes = p.ve(id);
-  p.banco.exec(`create trigger quebra before insert on game_task_instances begin select raise(abort, 'quebrou'); end`);
-  assert.throws(() => aceitar(p, id), /quebrou/); p.banco.exec('drop trigger quebra');
+  p.banco.exec(`create function quebra() returns trigger language plpgsql as $$ begin raise exception 'quebrou'; end $$; create trigger quebra before insert on game_task_instances for each row execute function quebra()`);
+  assert.throws(() => aceitar(p, id), /quebrou/); p.banco.exec('drop trigger quebra on game_task_instances; drop function quebra()');
   assert.deepEqual(p.ve(id), antes); for (const w of somas(p.banco)) assert.equal(w.balance, w.soma);
 });
 

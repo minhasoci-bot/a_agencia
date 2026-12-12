@@ -22,7 +22,7 @@ export const trilhas = c => Object.fromEntries(c.banco.prepare('select track_cod
 export function ganhar(c, { xp, reputacao = 0, trilha }) {
   const antes = R.nivelDe(c.cfg, perfilDe(c).general_xp);
   c.banco.prepare('update game_profiles set general_xp = general_xp + ?, reputation = reputation + ? where id = ?').run(xp, reputacao, c.id);
-  if (trilha) c.banco.prepare('insert into game_player_progression (player_id, track_code, xp) values (?, ?, ?) on conflict do update set xp = xp + excluded.xp').run(c.id, trilha, xp);
+  if (trilha) c.banco.prepare('insert into game_player_progression (player_id, track_code, xp) values (?, ?, ?) on conflict (player_id, track_code) do update set xp = game_player_progression.xp + excluded.xp').run(c.id, trilha, xp);
   const depois = R.nivelDe(c.cfg, perfilDe(c).general_xp);
   if (depois > antes) registrar(c, 'player.level_up', `Você chegou ao nível ${depois}.`, { nivel: depois });
   return depois > antes ? depois : null;

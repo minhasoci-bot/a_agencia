@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/publicar.mjs",
+  "outputDirectory": "publico",
+  "regions": ["gru1"],
+  "functions": {
+    "api/jogo.mjs": { "includeFiles": "{servidor/**,config/jogo.json}", "maxDuration": 15 }
+  },
+  "rewrites": [
+    { "source": "/api/v1/game/:caminho*", "destination": "/api/jogo?caminho=:caminho*" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    }
+  ]
+}

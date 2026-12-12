@@ -372,7 +372,7 @@ export function talentos(c, { profissao = null } = {}) {
       (select a.name from game_agency_members v join game_agencies a on a.id = v.agency_id where v.player_id = p.id and v.status = 'active') agencia,
       exists(select 1 from game_agency_offers o where o.agency_id = @agencia and o.player_id = p.id and o.status = 'pending' and o.expires_at > @agora) proposta
     from game_profiles p
-    where p.id != @eu and p.primary_profession is not null and p.open_to_offers = 1 and (@profissao is null or p.primary_profession = @profissao)
+    where p.id != @eu and p.primary_profession is not null and p.open_to_offers = 1 and (@profissao::text is null or p.primary_profession = @profissao)
       and not exists (select 1 from game_agency_members v where v.player_id = p.id and v.agency_id = @agencia and v.status = 'active')
       and not exists (select 1 from game_blocks b where (b.player_id = @eu and b.blocked_player_id = p.id) or (b.player_id = p.id and b.blocked_player_id = @eu))
     order by p.reputation desc, p.general_xp desc limit @limite`).all({ eu: c.id, agencia: m.agency_id, agora: c.agora, profissao, limite: A(c).talentos })

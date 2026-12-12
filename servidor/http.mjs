@@ -57,7 +57,16 @@ function lerCookies(req) {
   return mapa;
 }
 
+// Na Vercel, o corpo pode já vir lido em req.body.
 async function lerJson(req) {
+  if (req.body !== undefined && req.body !== null) {
+    const b = req.body;
+    if (typeof b === 'object' && !Buffer.isBuffer(b)) {
+      if (Array.isArray(b)) throw new Falha('JSON_INVALIDO', 'Dados inválidos na requisição.', 400);
+      return b;
+    }
+    return lerTexto(Buffer.isBuffer(b) ? b.toString('utf8') : String(b));
+  }
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
@@ -65,8 +74,11 @@ async function lerJson(req) {
     if (total > MAX_BODY) throw new Falha('CORPO_GRANDE', 'Requisição muito grande.', 413);
     chunks.push(chunk);
   }
-  if (!chunks.length) return {};
-  const texto = Buffer.concat(chunks).toString('utf8').trim();
+  return lerTexto(Buffer.concat(chunks).toString('utf8'));
+}
+function lerTexto(bruto) {
+  if (bruto.length > MAX_BODY) throw new Falha('CORPO_GRANDE', 'Requisição muito grande.', 413);
+  const texto = bruto.trim();
   if (!texto) return {};
   try {
     const dado = JSON.parse(texto);
@@ -92,7 +104,13 @@ function enviarErro(res, status, codigo, mensagem, requestId, headersExtras = {}
   enviarJson(res, status, { error: { code: codigo, message: mensagem, requestId } }, requestId, headersExtras);
 }
 
-export function criarServidorHttp({
+// Quem pede: na Vercel, o primeiro endereço de x-forwarded-for (posto por ela); fora dela, a conexão.
+const ipDe = req => (process.env.VERCEL && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || req.socket?.remoteAddress;
+
+export const criarServidorHttp = opcoes => createServer(criarTratador(opcoes));
+
+// O tratador das requisições, o mesmo no servidor local e na função da Vercel (api/jogo.mjs).
+export function criarTratador({
   pasta,
   banco,
   jogo,
@@ -224,7 +242,7 @@ export function criarServidorHttp({
     if (typeof logger === 'function') logger(info);
   }
 
-  return createServer(async (req, res) => {
+  return async (req, res) => {
     const requestId = req.headers['x-request-id'] ? String(req.headers['x-request-id']).slice(0, 64) : randomUUID();
     const inicioReq = Date.now();
     metricas.requestsTotal++;
@@ -262,7 +280,7 @@ export function criarServidorHttp({
 
         if (metodo === 'POST' && caminho === '/api/v1/game/auth/local') {
           if (!local) throw new Falha('NAO_PERMITIDO', 'Entrada local desabilitada.', 403);
-          const ip = req.socket?.remoteAddress || 'local';
+          const ip = ipDe(req) || 'local';
           if (!checarRateLimit(`auth:${ip}`)) throw new Falha('RATE_LIMITED', 'Muitas tentativas em sequência. Aguarde um instante.', 429);
           const body = await lerJson(req);
           const nome = typeof body.nome === 'string' && body.nome.trim() ? body.nome.trim().slice(0, 40) : 'Você';
@@ -277,7 +295,7 @@ export function criarServidorHttp({
 
         if (metodo === 'POST' && caminho === '/api/v1/game/auth/graao') {
           if (!authSecret) throw new Falha('AUTH_NAO_CONFIGURADO', 'Autenticação externa não configurada.', 503);
-          const ip = req.socket?.remoteAddress || 'graao';
+          const ip = ipDe(req) || 'graao';
           if (!checarRateLimit(`auth:${ip}`)) throw new Falha('RATE_LIMITED', 'Muitas tentativas em sequência. Aguarde um instante.', 429);
           const body = await lerJson(req);
           const verificado = verificarTokenGraao(body.token, authSecret, relogio());
@@ -405,7 +423,8 @@ export function criarServidorHttp({
         return res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...headersSeguranca() }).end('Não encontrado');
       }
       finalizar(500, 'ERRO_INTERNO');
+      logar({ requestId, method: metodo, path: caminho, status: 500, erro: String(e?.stack || e) });
       return enviarErro(res, 500, 'ERRO_INTERNO', 'Erro interno ao processar a jogada.', requestId);
     }
-  });
+  };
 }
