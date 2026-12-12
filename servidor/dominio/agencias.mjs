@@ -294,6 +294,7 @@ export const comandos = {
     exige(m && m.owner === c.id, 'SEM_PERMISSAO', 'Só quem fundou fecha a agência.', 403);
     const { n } = c.banco.prepare(`select count(*) n from game_agency_members where agency_id = ? and status = 'active'`).get(m.agency_id);
     exige(n === 1, 'TEM_EQUIPE', 'Feche a agência só quando não houver mais ninguém nela.');
+    exige(!c.banco.prepare(`select 1 from game_contract_instances where agency_id = ? and status = 'active'`).get(m.agency_id), 'CONTRATO_ATIVO', 'Entregue ou desista dos contratos abertos antes de fechar.');
     const caixa = carteiraDaAgencia(m.agency_id), sobra = saldoDe(c, caixa);
     transferir(c, { de: caixa, para: carteiraDoJogador(c.id), quanto: sobra, motivo: 'agency.closed', texto: `Caixa da ${m.agency_name} ao fechar`, origem: m.agency_id });
     encerrarVinculo(c, m, 'closed');

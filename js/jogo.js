@@ -639,7 +639,8 @@
   }
 
   function atalhoAgencia() {
-    const n = S.estado.trabalho.ofertas.length + (S.estado.agencia?.candidaturas?.length || 0);
+    const n = S.estado.trabalho.ofertas.length + (S.estado.agencia?.candidaturas?.length || 0) + (S.estado.etapas || []).filter(e => e.status === 'invited').length
+      + (pode('contratos.gerir') ? (S.estado.agencia?.contratos || []).filter(k => k.status === 'active' && k.pronto).length : 0);
     const rot = `Agência${n ? `: ${n} ${n > 1 ? 'novidades' : 'novidade'}` : ''}`;
     return `<button class="atalho" data-abrir-agencia aria-label="${rot}" title="Agência, vagas e propostas">${icone('predio')}${n ? `<b class="selo" aria-hidden="true">${n > 9 ? '9+' : n}</b>` : ''}</button>`;
   }
@@ -647,7 +648,7 @@
   function abasAgencia() {
     const a = S.estado.agencia, n = S.estado.trabalho.ofertas.length, mercado = ['mercado', `Vagas e propostas${n ? ` (${n})` : ''}`];
     const lista = a
-      ? [['equipe', 'Equipe'], ...(pode('vagas.gerir') || pode('ofertas.enviar') ? [['recrutar', `Recrutar${a.candidaturas?.length ? ` (${a.candidaturas.length})` : ''}`]] : []), ...(pode('financeiro.ver') ? [['caixa', 'Caixa']] : []), mercado]
+      ? [['equipe', 'Equipe'], ['contratos', `Contratos${a.contratos.some(k => k.status === 'active') ? ` (${a.contratos.filter(k => k.status === 'active').length})` : ''}`], ...(pode('vagas.gerir') || pode('ofertas.enviar') ? [['recrutar', `Recrutar${a.candidaturas?.length ? ` (${a.candidaturas.length})` : ''}`]] : []), ...(pode('financeiro.ver') ? [['caixa', 'Caixa']] : []), mercado]
       : [mercado, ['fundar', 'Fundar agência']];
     if (!lista.some(([id]) => id === E.ag.aba)) E.ag.aba = lista[0][0];
     return `<div class="abas" role="tablist">${lista.map(([id, nome]) => `<button class="aba-janela" role="tab" aria-selected="${E.ag.aba === id}" data-aba-agencia="${id}">${esc(nome)}</button>`).join('')}</div>`;
@@ -655,12 +656,12 @@
 
   function conteudoAgencia() {
     const abas = abasAgencia();
-    return abas + ({ mercado: agMercado, fundar: agFundar, equipe: agEquipe, recrutar: agRecrutar, caixa: agCaixa }[E.ag.aba])();
+    return abas + ({ mercado: agMercado, fundar: agFundar, equipe: agEquipe, contratos: agContratos, recrutar: agRecrutar, caixa: agCaixa }[E.ag.aba])();
   }
 
   // Quem procura trabalho: propostas recebidas, vagas abertas, candidaturas e se recebe propostas.
   function agMercado() {
-    const t = S.estado.trabalho, a = S.estado.agencia, p = eu(), nv = G.nivelDe(cfg(), p.xp);
+    const t = S.estado.trabalho, a = S.estado.agencia, p = eu(), nv = G.nivelDe(cfg(), p.xp), fora = (S.estado.etapas || []).filter(e => e.externo);
     const ofertas = t.ofertas.length ? `<h3 class="grupo">Propostas para você</h3><div class="lista-cards">${t.ofertas.map(o => `<div class="card">
         <div class="card-topo"><strong>${esc(o.agencia)}</strong><span class="tag">${esc(tipoDe(o.tipo)?.nome || '')}</span></div>
         <p class="peq">${esc(cargoDe(o.cargo)?.nome)} · <b>${num(o.salario)}</b> créditos por dia · vale até ${diaFmt(o.expira)}</p>
@@ -677,7 +678,7 @@
       </div>`;
     }).join('')}</div>` : '<p class="suave">Nenhuma vaga aberta agora. Volte mais tarde.</p>';
     const minhas = t.candidaturas.length ? `<h3 class="grupo">Suas candidaturas</h3><ul class="diario">${t.candidaturas.map(c => `<li class="recado"><span>${esc(c.titulo)} <span class="peq suave">· ${esc(c.agencia)}</span></span><span class="peq suave">${STATUS_CANDIDATURA[c.status] || ''}</span></li>`).join('')}</ul>` : '';
-    return `${ofertas}
+    return `${!a && fora.length ? `<h3 class="grupo">Etapas para agências</h3>${blocoEtapas(fora)}` : ''}${ofertas}
       <h3 class="grupo">Vagas abertas</h3>${lista}${minhas}
       <div class="card nota">
         <div class="card-topo"><strong>Receber propostas</strong><span class="tag">${t.recebePropostas ? 'Sim' : 'Não'}</span></div>
@@ -819,6 +820,93 @@
       ${a.extrato.length ? `<ul class="diario">${a.extrato.map(l => `<li class="extrato-linha"><span>${esc(l.texto)} <span class="peq suave">· ${diaFmt(l.em)} ${horaFmt(l.em)}</span></span><span class="${l.valor >= 0 ? 'val-pos' : 'val-neg'}">${l.valor >= 0 ? '+' : ''}${num(l.valor)}</span></li>`).join('')}</ul>` : '<p class="suave">Nada ainda.</p>'}`;
   }
 
+  /* ---------- contratos coletivos ---------- */
+  const K = () => cfg().contratos;
+  const STATUS_ETAPA = { free: 'Livre', invited: 'Convite enviado', assigned: 'Esperando começar', doing: 'Fazendo', done: 'Pronta' };
+  const quandoFmt = ms => `${diaFmt(ms)} às ${horaFmt(ms)}`;
+  const energiaDe = minutos => G.gastoDeEnergia(cfg(), { minutos });
+  // As etapas nas mãos de quem joga: da própria agência ou de fora (terceirização).
+  function blocoEtapas(lista) {
+    const ag = agora();
+    return `<div class="lista-cards">${lista.map(e => {
+      const pronta = e.status === 'doing' && e.termina <= ag;
+      const acoes = e.status === 'invited'
+        ? `<button class="botao chama" data-responder-etapa="${esc(e.contrato)}" data-cod="${esc(e.etapa)}" data-resposta="sim">Aceitar por ${num(e.valor)}</button><button class="botao" data-responder-etapa="${esc(e.contrato)}" data-cod="${esc(e.etapa)}" data-resposta="nao">Recusar</button>`
+        : e.status === 'assigned'
+          ? `<button class="botao chama" data-iniciar-etapa="${esc(e.contrato)}" data-cod="${esc(e.etapa)}" ${energiaAtual().valor < energiaDe(e.minutos) ? 'disabled' : ''}>Começar (${tempo(e.minutos * 60000)}, ${energiaDe(e.minutos)} ⚡)</button><button class="botao" data-largar-etapa="${esc(e.contrato)}" data-cod="${esc(e.etapa)}">Largar</button>`
+          : pronta ? `<button class="botao chama" data-concluir-etapa="${esc(e.contrato)}" data-cod="${esc(e.etapa)}">Concluir</button>` : `<span class="peq suave meio">Faltam ${tempo(e.termina - ag)}.</span>`;
+      return `<div class="card">
+        <div class="card-topo"><strong>${esc(e.nome)}</strong><span class="tag">${pronta ? 'Pronta para concluir' : e.status === 'invited' ? 'Convite para você' : STATUS_ETAPA[e.status]}</span></div>
+        <p class="peq">${esc(e.titulo)} · ${esc(e.cliente)} · ${esc(e.agencia)}${e.externo ? ` · <b>${num(e.valor)}</b> créditos ao concluir` : ''}</p>
+        <p class="peq suave">Prazo do contrato: ${quandoFmt(e.prazo)}</p>
+        <div class="botoes">${acoes}</div>
+      </div>`;
+    }).join('')}</div>`;
+  }
+  function agContratos() {
+    const a = S.estado.agencia, gere = pode('contratos.gerir'), ag = agora(), eu_ = eu(), minhas = S.estado.etapas || [];
+    const ocupados = new Set(a.contratos.flatMap(k => k.status === 'active' ? k.etapas.filter(e => ['invited', 'assigned', 'doing'].includes(e.status)).map(e => e.jogador) : []));
+    const livre = !minhas.length;
+    const etapa = (k, e) => {
+      const quem = e.status === 'free' ? '' : ` · ${esc(e.responsavel)}${e.externo ? ` <span class="tag">de fora${e.valor !== undefined ? `, ${num(e.valor)}` : ''}</span>` : ''}`;
+      const situacao = e.status === 'doing' ? (e.termina > ag ? `fazendo, faltam ${tempo(e.termina - ag)}` : 'pronta para concluir') : STATUS_ETAPA[e.status].toLowerCase();
+      const acoes = [];
+      if (e.status === 'free' && eu_.profissao === e.profissao && livre) acoes.push(`<button class="link" data-pegar-etapa="${esc(k.id)}" data-cod="${esc(e.codigo)}">Pegar para mim</button>`);
+      if (gere && ['free', 'invited', 'assigned'].includes(e.status)) {
+        const chave = `dar:${k.id}:${e.codigo}`, podem = a.membros.filter(m => m.profissao === e.profissao && m.jogador !== e.jogador && !ocupados.has(m.jogador));
+        if (podem.length) acoes.push(`<span class="linha-form dar"><select class="campo" aria-label="Quem faz ${esc(e.nome)}" data-ag="${esc(chave)}">${opcoes(podem.map(m => [m.jogador, m.nome]), campo(chave, podem[0].jogador))}</select><button class="link" data-dar-etapa="${esc(k.id)}" data-cod="${esc(e.codigo)}" data-padrao="${esc(podem[0].jogador)}">Dar</button></span>`);
+        acoes.push(`<button class="link" data-terceirizar="${esc(k.id)}" data-cod="${esc(e.codigo)}">Terceirizar</button>`);
+      }
+      if (gere && ['invited', 'assigned', 'doing'].includes(e.status)) acoes.push(`<button class="link" data-largar-etapa="${esc(k.id)}" data-cod="${esc(e.codigo)}">Tirar</button>`);
+      const abrindo = E.ag.terceirizando === k.id + '|' + e.codigo;
+      return `<li class="membro"><span><b>${e.status === 'done' ? '✓ ' : ''}${esc(e.nome)}</b><br><span class="peq suave">${esc(profDe(e.profissao)?.nome)} · ${tempo(e.minutos * 60000)} · ${situacao}${quem}</span></span>${acoes.length ? `<span class="acoes etapa-acoes">${acoes.join('')}</span>` : ''}${abrindo ? editorTerceirizar(k, e) : ''}</li>`;
+    };
+    const ativo = k => {
+      const atrasado = ag > k.prazo, confirma = E.ag.confirmar === 'desistir:' + k.id;
+      return `<div class="card">
+        <div class="card-topo"><strong>${esc(k.titulo)}</strong><span class="tag">${num(k.valor)} créditos</span></div>
+        <p class="peq">${esc(k.cliente)} · prazo ${quandoFmt(k.prazo)}${atrasado ? ' <span class="tag alerta">Atrasado</span>' : ''}</p>
+        <ul class="diario equipe">${k.etapas.map(e => etapa(k, e)).join('')}</ul>
+        ${gere ? `<div class="botoes">${k.pronto ? `<button class="botao chama" data-entregar-contrato="${esc(k.id)}">Entregar ao cliente</button>` : ''}${confirma
+          ? `<button class="botao" data-desistir-contrato="${esc(k.id)}">Sim, desistir (−${num(Math.round(k.reputacao * K().desistir.reputacao))} de reputação)</button><button class="botao" data-confirmar="">Cancelar</button>`
+          : `<button class="botao" data-confirmar="desistir:${esc(k.id)}">Desistir</button>`}</div>` : k.pronto ? '<p class="peq suave">Tudo pronto: quem cuida dos contratos já pode entregar.</p>' : ''}
+      </div>`;
+    };
+    const ativos = a.contratos.filter(k => k.status === 'active'), feitos = a.contratos.filter(k => k.status !== 'active');
+    const m = a.mercado, partes = [];
+    partes.push(`<p class="peq suave">Nível <b>${a.nivel}</b> · reputação <b>${num(a.reputacao)}</b>${a.proximoNivel ? ` · o nível ${a.nivel + 1} chega com ${num(a.proximoNivel)} e traz contratos maiores` : ''}</p>`);
+    if (minhas.length) partes.push(`<h3 class="grupo">Suas etapas</h3>${blocoEtapas(minhas)}`);
+    partes.push(`<h3 class="grupo">Em andamento</h3>${ativos.length ? `<div class="lista-cards">${ativos.map(ativo).join('')}</div>` : `<p class="peq suave">Nenhum contrato aberto.${gere ? ' Escolha um no mercado abaixo.' : ' Quem cuida dos contratos escolhe no mercado.'}</p>`}`);
+    if (m) {
+      const cheio = m.ativos >= m.limite;
+      partes.push(`<h3 class="grupo">Mercado de hoje (${m.ativos} de ${m.limite} abertos)</h3>
+        ${m.ofertas.length ? `<div class="lista-cards">${m.ofertas.map(o => {
+          const porque = cheio ? 'A agência já está no limite de contratos.' : m.equipe < o.equipeMinima ? `Pede equipe de ${o.equipeMinima}.` : '';
+          return `<div class="card">
+            <div class="card-topo"><strong>${esc(o.titulo)}</strong><span class="tag">${num(o.valor)} créditos</span></div>
+            <p class="peq">${esc(o.cliente)} · prazo de ${o.prazoHoras} h · equipe mínima ${o.equipeMinima} · +${o.reputacao} de reputação</p>
+            <p class="peq suave">${esc(o.etapas.map(e => `${e.nome} (${profDe(e.profissao)?.nome}, ${tempo(e.minutos * 60000)})`).join(' · '))}</p>
+            ${o.faltam.length ? `<p class="peq">Ninguém na equipe é ${esc(o.faltam.map(x => profDe(x)?.nome).join(' ou '))}: essa parte vai precisar de alguém de fora.</p>` : ''}
+            <div class="botoes"><button class="botao chama" data-aceitar-contrato="${esc(o.oferta)}" ${porque ? 'disabled' : ''}>Aceitar</button>${porque ? `<span class="peq suave meio">${esc(porque)}</span>` : ''}</div>
+          </div>`;
+        }).join('')}</div>` : '<p class="peq suave">A agência já pegou tudo o que apareceu hoje.</p>'}
+        <p class="peq suave">Novas ofertas em ${quandoFmt(m.renova)}. Atraso custa ${Math.round(K().atraso.porDia * 100)}% do valor por dia, até ${Math.round(K().atraso.maximo * 100)}%.</p>`);
+    }
+    if (feitos.length) partes.push(`<h3 class="grupo">Fechados</h3><ul class="diario">${feitos.map(k => `<li class="recado"><span>${esc(k.titulo)} <span class="peq suave">· ${esc(k.cliente)} · ${diaFmt(k.entregue)}</span></span><span class="peq">${k.status === 'delivered' ? `+${num(k.pago)} · nota ${k.nota}` : 'Desistência'}</span></li>`).join('')}</ul>`);
+    return partes.join('');
+  }
+  // Uma sugestão de valor: metade do que a etapa vale no contrato.
+  const valorSugerido = k => Math.max(K().terceirizar.minimo, Math.min(Math.floor(k.valor * K().terceirizar.maximo), Math.round(k.valor / k.etapas.length / 2)));
+  function editorTerceirizar(k, e) {
+    const t = S.talentos, max = Math.floor(k.valor * K().terceirizar.maximo);
+    const lista = !t || t.profissao !== e.profissao ? '<p class="peq suave">Procurando quem faz isso...</p>' : t.erro ? `<p class="peq">${esc(t.erro)}</p>`
+      : !t.lista.length ? '<p class="peq suave">Ninguém de fora disponível com esta profissão.</p>'
+      : `${rotulo('ag-terc', 'Quem')}<select id="ag-terc" class="campo" data-ag="tercJogador">${opcoes(t.lista.map(x => [x.id, `${x.nome} · nível ${x.nivel}${x.agencia ? ` · ${x.agencia}` : ''}`]), campo('tercJogador', t.lista[0].id))}</select>
+        ${rotulo('ag-terc-v', `Valor (${num(K().terceirizar.minimo)} a ${num(max)}, sai do caixa agora e é pago quando ficar pronto)`)}<input id="ag-terc-v" class="campo" type="number" min="${K().terceirizar.minimo}" max="${max}" data-ag="tercValor" value="${esc(campo('tercValor', valorSugerido(k)))}">
+        <div class="botoes"><button class="botao chama" data-enviar-terceirizacao="${esc(k.id)}" data-cod="${esc(e.codigo)}">Convidar</button><button class="botao" data-terceirizar="">Cancelar</button></div>`;
+    return `<div class="editor">${lista}</div>`;
+  }
+
   function janela() {
     if (S.semSessao) {
       if (!S.local && dentro) {
@@ -950,7 +1038,8 @@
   const retrato = () => {
     if (!S.estado || !cfg()) return '';
     const en = energiaAtual().valor;
-    return en + '|' + (casa()?.mesas || []).map(m => {
+    const etapas = E.janela === 'agencia' ? (S.estado.etapas || []).concat(S.estado.agencia?.contratos?.flatMap(k => k.etapas) || []).map(e => (e.termina ? Math.ceil((e.termina - agora()) / 60000) : '')).join(',') : '';
+    return en + '|' + etapas + '|' + (casa()?.mesas || []).map(m => {
       const s = G.situacao(m, agora());
       return s.fase + (s.etapa || '') + (s.problema?.tipo || '') + Math.ceil((s.falta || 0) / 60000);
     }).join('|');
@@ -1175,6 +1264,47 @@
       if (r) { toques.propor(''); carregarTalentos(); }
     },
     cancelarOferta(id) { enviar(`/api/v1/game/agency/offers/${encodeURIComponent(id)}/cancel`, {}, { manterJanela: true, aoSucesso: 'Proposta cancelada.' }).then(r => { if (r) carregarTalentos(); }); },
+    // Contratos coletivos
+    aceitarContrato(oferta) { enviar(`/api/v1/game/agency/contracts/${encodeURIComponent(oferta)}/accept`, {}, { manterJanela: true, aoSucesso: 'Contrato aceito. Agora divida as etapas.' }); },
+    pegarEtapa(k, b) { enviar(`/api/v1/game/contracts/${encodeURIComponent(k)}/assignments`, { etapa: b.dataset.cod, jogador: eu().id }, { manterJanela: true, aoSucesso: 'A etapa é sua. Comece quando quiser.' }); },
+    darEtapa(k, b) {
+      const e = b.dataset.cod, a = S.estado.agencia, jogador = campo(`dar:${k}:${e}`, b.dataset.padrao);
+      enviar(`/api/v1/game/contracts/${encodeURIComponent(k)}/assignments`, { etapa: e, jogador }, { manterJanela: true, aoSucesso: `Etapa dada a ${a.membros.find(m => m.jogador === jogador)?.nome || 'quem faz'}.` });
+    },
+    terceirizar(k, b) {
+      E.ag.terceirizando = k ? k + '|' + b.dataset.cod : null;
+      limparAg('tercJogador', 'tercValor');
+      pintar();
+      if (!k) return;
+      const prof = S.estado.agencia.contratos.find(x => x.id === k)?.etapas.find(x => x.codigo === b.dataset.cod)?.profissao;
+      if (S.talentos?.profissao !== prof) { E.ag.filtroTalentos = prof; S.talentos = null; carregarTalentos(); }
+    },
+    async enviarTerceirizacao(k, b) {
+      const jogador = campo('tercJogador', S.talentos?.lista?.[0]?.id), nome = S.talentos?.lista?.find(x => x.id === jogador)?.nome || '';
+      const r = await enviar(`/api/v1/game/contracts/${encodeURIComponent(k)}/outsource`, { etapa: b.dataset.cod, jogador, valor: inteiro(campo('tercValor', valorSugerido(S.estado.agencia.contratos.find(x => x.id === k)))) }, { manterJanela: true, aoSucesso: `Convite enviado para ${nome}. O valor ficou reservado.` });
+      if (r) { E.ag.terceirizando = null; limparAg('tercJogador', 'tercValor'); pintar(); }
+    },
+    largarEtapa(k, b) { enviar(`/api/v1/game/contracts/${encodeURIComponent(k)}/stages/${encodeURIComponent(b.dataset.cod)}/release`, {}, { manterJanela: true, aoSucesso: 'A etapa ficou livre.' }); },
+    iniciarEtapa(k, b) { enviar(`/api/v1/game/contracts/${encodeURIComponent(k)}/stages/${encodeURIComponent(b.dataset.cod)}/start`, {}, { manterJanela: true, aoSucesso: res => `Mãos à obra! Fica pronta às ${horaFmt(res.termina)}.` }); },
+    concluirEtapa(k, b) {
+      enviar(`/api/v1/game/contracts/${encodeURIComponent(k)}/stages/${encodeURIComponent(b.dataset.cod)}/complete`, {}, {
+        manterJanela: true, aoSucesso: res => `Etapa pronta: +${res.xp} XP${res.pago ? `, +${num(res.pago)} créditos` : ''}.${res.faltam ? '' : ' O contrato está pronto para entregar.'}`
+      });
+    },
+    responderEtapa(k, b) {
+      enviar(`/api/v1/game/contracts/${encodeURIComponent(k)}/stages/${encodeURIComponent(b.dataset.cod)}/respond`, { aceitar: b.dataset.resposta === 'sim' }, {
+        manterJanela: true, aoSucesso: res => (res.aceitou ? 'Etapa aceita. Comece quando quiser.' : 'Convite recusado.')
+      });
+    },
+    entregarContrato(k) {
+      enviar(`/api/v1/game/contracts/${encodeURIComponent(k)}/deliver`, {}, {
+        manterJanela: true, aoSucesso: res => `Entregue! +${num(res.pago)} créditos no caixa${res.multa ? ` (${Math.round(res.multa * 100)}% a menos pelo atraso)` : ''}, nota ${res.nota} de 5.`
+      });
+    },
+    async desistirContrato(k) {
+      const r = await enviar(`/api/v1/game/contracts/${encodeURIComponent(k)}/abandon`, {}, { manterJanela: true, aoSucesso: res => `Contrato largado. A agência perdeu ${res.perda} de reputação.` });
+      if (r) { E.ag.confirmar = ''; pintar(); }
+    },
     async depositar() {
       const valor = inteiro(campo('valor'));
       if (!(valor > 0)) return avisar('Diga quanto depositar.');

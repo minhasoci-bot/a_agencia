@@ -70,7 +70,14 @@ test('endpoints protegidos exigem autenticação e retornam erro estruturado', a
     ['POST', '/api/v1/game/agency/members/x/update'],
     ['POST', '/api/v1/game/agency/jobs/x/apply'],
     ['POST', '/api/v1/game/agency/leave'],
-    ['POST', '/api/v1/game/profile/recruitment']
+    ['POST', '/api/v1/game/profile/recruitment'],
+    ['GET', '/api/v1/game/market/contracts'],
+    ['POST', '/api/v1/game/agency/contracts/x/accept'],
+    ['POST', '/api/v1/game/contracts/x/assignments'],
+    ['POST', '/api/v1/game/contracts/x/outsource'],
+    ['POST', '/api/v1/game/contracts/x/stages/y/start'],
+    ['POST', '/api/v1/game/contracts/x/stages/y/complete'],
+    ['POST', '/api/v1/game/contracts/x/deliver']
   ]) {
     const r = await req(s.base, path, { metodo, body: metodo === 'POST' ? {} : undefined });
     assert.equal(r.status, 401, path);
@@ -277,4 +284,49 @@ test('agência via HTTP: fundar, vaga, candidatura, proposta, aceite e o painel 
   assert.equal(semPermissao.status, 403);
   assert.equal((await req(s.base, '/api/v1/game/agency/leave', { metodo: 'POST', cookie: bia.cookie, body: {} })).status, 200);
   assert.equal((await req(s.base, '/api/v1/game/agency', { cookie: bia.cookie })).json.agencia, null);
+});
+
+test('contrato coletivo via HTTP: aceitar, dividir, executar, entregar e receber no caixa', async t => {
+  const config = { ...cfg, conquistas: [], agencias: { ...cfg.agencias, fundar: { ...cfg.agencias.fundar, nivel: 1, reputacao: 0, conquistas: 0 } } };
+  const s = await sobe({ config, local: true });
+  t.after(() => s.fechar());
+  const entra = async (conta, nome, profissao) => {
+    const { cookie } = await req(s.base, '/api/v1/game/auth/local', { metodo: 'POST', body: { conta, nome } });
+    await req(s.base, '/api/v1/game/profile/profession', { metodo: 'POST', cookie, body: { profissao } });
+    return { cookie, id: s.banco.prepare('select id from game_profiles where display_name_snapshot = ?').get(nome).id };
+  };
+  const ana = await entra('ana', 'Ana', 'designer'), bia = await entra('bia', 'Bia', 'designer');
+  lancar({ banco: s.banco, id: ana.id, agora: Date.now() }, 5000, 'test.adjustment', 'Ajuste de teste');
+  await req(s.base, '/api/v1/game/agency/found', { metodo: 'POST', cookie: ana.cookie, body: { nome: 'Estúdio Ana', tipo: 'design', aceitoTermos: true } });
+  const oferta = await req(s.base, '/api/v1/game/agency/offers', { metodo: 'POST', cookie: ana.cookie, body: { jogador: bia.id, cargo: 'junior', salario: 0 } });
+  await req(s.base, `/api/v1/game/agency/offers/${oferta.json.resultado.id}/respond`, { metodo: 'POST', cookie: bia.cookie, body: { aceitar: true } });
+
+  const mercado = await req(s.base, '/api/v1/game/market/contracts', { cookie: ana.cookie });
+  assert.equal(mercado.status, 200);
+  assert.equal((await req(s.base, '/api/v1/game/market/contracts', { cookie: bia.cookie })).status, 403);
+  const kit = mercado.json.ofertas.find(o => o.contrato === 'kit-redes');
+  const aceita = await req(s.base, `/api/v1/game/agency/contracts/${kit.oferta}/accept`, { metodo: 'POST', cookie: ana.cookie, body: {} });
+  assert.equal(aceita.status, 200);
+  const k = aceita.json.resultado.id, caixa = aceita.json.estado.agencia.caixa;
+
+  const dar = (cookie, etapa, jogador) => req(s.base, `/api/v1/game/contracts/${k}/assignments`, { metodo: 'POST', cookie, body: { etapa, jogador } });
+  assert.equal((await dar(bia.cookie, 'formatos', ana.id)).status, 403);
+  assert.equal((await dar(bia.cookie, 'pecas', bia.id)).status, 200);
+  assert.equal((await dar(ana.cookie, 'formatos', ana.id)).status, 200);
+  for (const [quem, etapa] of [[bia, 'pecas'], [ana, 'formatos']])
+    assert.equal((await req(s.base, `/api/v1/game/contracts/${k}/stages/${etapa}/start`, { metodo: 'POST', cookie: quem.cookie, body: {} })).status, 200);
+  const cedo = await req(s.base, `/api/v1/game/contracts/${k}/deliver`, { metodo: 'POST', cookie: ana.cookie, body: {} });
+  assert.equal(cedo.status, 409); assert.equal(cedo.json.error.code, 'ETAPAS_FALTANDO');
+  s.avancaMs(60 * 60e3);
+  for (const [quem, etapa] of [[bia, 'pecas'], [ana, 'formatos']])
+    assert.equal((await req(s.base, `/api/v1/game/contracts/${k}/stages/${etapa}/complete`, { metodo: 'POST', cookie: quem.cookie, body: {} })).status, 200);
+  const entrega = await req(s.base, `/api/v1/game/contracts/${k}/deliver`, { metodo: 'POST', cookie: ana.cookie, body: {}, headers: { 'Idempotency-Key': 'entrega-kit' } });
+  assert.equal(entrega.status, 200);
+  assert.equal(entrega.json.resultado.pago, kit.valor);
+  assert.equal(entrega.json.estado.agencia.caixa, caixa + kit.valor);
+  const outra = await req(s.base, `/api/v1/game/contracts/${k}/deliver`, { metodo: 'POST', cookie: ana.cookie, body: {}, headers: { 'Idempotency-Key': 'entrega-kit' } });
+  assert.equal(outra.json.estado.agencia.caixa, caixa + kit.valor);
+  const painelBia = (await req(s.base, '/api/v1/game/agency', { cookie: bia.cookie })).json.agencia;
+  assert.equal(painelBia.contratos[0].status, 'delivered'); assert.equal(painelBia.mercado, undefined);
+  assert.equal(s.banco.prepare('select sum(balance) s from game_wallets').get().s, 0);
 });
